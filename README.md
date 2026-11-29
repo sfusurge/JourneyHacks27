@@ -26,6 +26,7 @@ GitHub Actions runs lint, type checks, and the build on pull requests and pushes
 
 - `src/routes/+page.svelte` is the landing page.
 - `src/lib/event.ts` holds the external hacker and mentor application URLs. Each link appears once its URL is filled in. The same file has the draft event details and schedule from Figma for the organizers to confirm.
+- `src/lib/faq.ts` holds the draft questions and answers for the gold, blue, and orange FAQ planets.
 - `src/lib/styles/theme.css` holds the shared Figma colors and font stacks. The mockups use Gilroy and GT Cinetype Trial. Add webfont files once the club has the licensed versions. The starter uses system fallbacks when the fonts are unavailable.
 - `src/app.css` holds global styles. Keep styles for individual sections in their Svelte components.
 

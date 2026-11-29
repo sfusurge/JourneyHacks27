@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PlanetFaq from '#lib/components/PlanetFaq.svelte';
 	import { event } from '#lib/event.ts';
 </script>
 
@@ -8,22 +9,25 @@
 </svelte:head>
 
 <main>
-	<p>{event.organizer}</p>
-	<h1>{event.name}</h1>
-	{#if event.applicationLinks.hacker || event.applicationLinks.mentor}
-		<div class="application-links">
-			{#if event.applicationLinks.hacker}
-				<a href={event.applicationLinks.hacker} rel="external">Hacker application</a>
-			{/if}
-			{#if event.applicationLinks.mentor}
-				<a href={event.applicationLinks.mentor} rel="external">Mentor application</a>
-			{/if}
-		</div>
-	{/if}
+	<div class="intro">
+		<p>{event.organizer}</p>
+		<h1>{event.name}</h1>
+		{#if event.applicationLinks.hacker || event.applicationLinks.mentor}
+			<div class="application-links">
+				{#if event.applicationLinks.hacker}
+					<a href={event.applicationLinks.hacker} rel="external">Hacker application</a>
+				{/if}
+				{#if event.applicationLinks.mentor}
+					<a href={event.applicationLinks.mentor} rel="external">Mentor application</a>
+				{/if}
+			</div>
+		{/if}
+	</div>
+	<PlanetFaq />
 </main>
 
 <style>
-	main {
+	.intro {
 		display: grid;
 		align-content: center;
 		justify-items: start;
