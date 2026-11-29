@@ -123,7 +123,7 @@
 	.line {
 		position: relative;
 		z-index: 1;
-		font-family: 'GT Cinetype', sans-serif; /* change for licensed font */
+		font-family: var(--font-heading);
 		font-weight: 700;
 		font-size: clamp(16px, 2.12vw, 32px);
 		line-height: 1.1875;
