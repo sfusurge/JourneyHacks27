@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { event } from '#lib/event.ts';
+	import AboutSection from '#lib/components/AboutSection.svelte';
 </script>
 
 <svelte:head>
@@ -8,22 +9,25 @@
 </svelte:head>
 
 <main>
-	<p>{event.organizer}</p>
-	<h1>{event.name}</h1>
-	{#if event.applicationLinks.hacker || event.applicationLinks.mentor}
-		<div class="application-links">
-			{#if event.applicationLinks.hacker}
-				<a href={event.applicationLinks.hacker} rel="external">Hacker application</a>
-			{/if}
-			{#if event.applicationLinks.mentor}
-				<a href={event.applicationLinks.mentor} rel="external">Mentor application</a>
-			{/if}
-		</div>
-	{/if}
+	<header>
+		<p>{event.organizer}</p>
+		<h1>{event.name}</h1>
+		{#if event.applicationLinks.hacker || event.applicationLinks.mentor}
+			<div class="application-links">
+				{#if event.applicationLinks.hacker}
+					<a href={event.applicationLinks.hacker} rel="external">Hacker application</a>
+				{/if}
+				{#if event.applicationLinks.mentor}
+					<a href={event.applicationLinks.mentor} rel="external">Mentor application</a>
+				{/if}
+			</div>
+		{/if}
+	</header>
+	<AboutSection />
 </main>
 
 <style>
-	main {
+	header {
 		display: grid;
 		align-content: center;
 		justify-items: start;
