@@ -12,6 +12,7 @@
 <Navigation />
 <Hero />
 
+<!--
 <main>
 	<p>{event.organizer}</p>
 	<h1>{event.name}</h1>
@@ -57,3 +58,4 @@
 		margin-top: 1.5rem;
 	}
 </style>
+-->

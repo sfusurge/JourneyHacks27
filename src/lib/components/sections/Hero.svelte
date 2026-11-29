@@ -229,8 +229,8 @@
 		width: 15.3%;
 	}
 
-	/* ---------- Mobile ---------- */
-	@media (max-width: 767.98px) {
+	/* ---------- Mobile and Tablet (portrait) ---------- */
+	@media (max-width: 767.98px), (max-width: 1023.98px) and (orientation: portrait) {
 		.hero {
 			height: 130vw;
 			padding-top: 58.7vw;

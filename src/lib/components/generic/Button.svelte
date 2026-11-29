@@ -93,4 +93,21 @@
 			margin: -2px -6px;
 		}
 	}
+
+	@media (max-width: 380px) {
+		.button {
+			gap: 5px;
+			padding: 10px 8px;
+			font-size: 14px;
+		}
+
+		.highlight {
+			padding: 8px 12px;
+		}
+
+		.highlight:hover {
+			padding: 10px 16px;
+			margin: -2px -4px;
+		}
+	}
 </style>
