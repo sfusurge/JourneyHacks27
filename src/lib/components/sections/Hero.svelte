@@ -4,7 +4,7 @@
 
 	import wordmark from '#lib/assets/brand/journeyhacks-wordmark.svg';
 	import constellation from '#lib/assets/space/constellations/dashed-hero-constellation.webp';
-	import outlineStar from '#lib/assets/space/stars/white-glowing-outline-star.svg';
+	import outlineStar from '#lib/assets/space/stars/white-glowing-outline-star.webp';
 	import blueStar from '#lib/assets/space/stars/blue-glowing-outline-diamond.webp';
 	import whiteDiamond from '#lib/assets/space/stars/white-glowing-diamond.webp';
 	import bolt from '#lib/assets/sprites/orange-white-sprite.webp';
@@ -20,8 +20,19 @@
 	onMount(() => {
 		const motion = gsap.matchMedia();
 		motion.add(
-			'(prefers-reduced-motion: no-preference)',
-			() => {
+			{
+				isDesktop: '(min-width: 768px)',
+				allowMotion: '(prefers-reduced-motion: no-preference)'
+			},
+			(context) => {
+				const { isDesktop, allowMotion } = context.conditions!;
+
+				if (!allowMotion) {
+					return;
+				}
+
+				const range = isDesktop ? { x: 6, y: 10 } : { x: 2, y: 4 };
+
 				// Sliding in from the sides
 				gsap.from('.group-left', {
 					xPercent: -100,
@@ -45,8 +56,8 @@
 				// Moving around once they are in place
 				hero.querySelectorAll<HTMLElement>('.group .sprite').forEach((sprite) => {
 					gsap.to(sprite, {
-						x: gsap.utils.random(-10, 10),
-						y: gsap.utils.random(-20, 20),
+						x: gsap.utils.random(-range.x, range.x),
+						y: gsap.utils.random(-range.y, range.y),
 						duration: gsap.utils.random(2.5, 4),
 						delay: 1.2 + gsap.utils.random(0, 0.8),
 						ease: 'sine.inOut',
@@ -144,6 +155,7 @@
 	.sprite {
 		position: absolute;
 		height: auto;
+		will-change: transform;
 	}
 
 	/* ---------- Desktop ---------- */
