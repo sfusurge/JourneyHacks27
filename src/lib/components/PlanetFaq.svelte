@@ -345,6 +345,13 @@
 	}
 
 	@media (width >= 48rem) {
+		.outline-star,
+		.sprite-corner,
+		.sprite-blue-gold,
+		.zigzag-bottom {
+			translate: 0 calc(clamp(2rem, 5vw, 4rem) + 1rem);
+		}
+
 		.planet-card[data-planet='gold'] {
 			grid-area: 3 / 3 / 9 / 4;
 			inset-inline-start: -14%;

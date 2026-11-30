@@ -128,6 +128,11 @@
 	<div class="scene" bind:this={scene}>
 		<div class="application-links" onfocusin={() => revealArtwork?.()}>
 			{#each applications as application (application.kind)}
+				{@const date = figmaEventDraft.applicationLabelDates[application.kind]}
+				{#snippet applicationCopy()}
+					<time datetime={date}>{formatDate(date)}</time>
+					<span class="label">{application.label}</span>
+				{/snippet}
 				{#if application.url}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- These configured URLs are external, not SvelteKit routes. -->
 					<a
@@ -136,13 +141,14 @@
 						target="_blank"
 						rel="noopener noreferrer"
 					>
-						<time datetime={figmaEventDraft.applicationLabelDates[application.kind]}>
-							{formatDate(figmaEventDraft.applicationLabelDates[application.kind])}
-						</time>
-						<span class="label">{application.label}</span>
+						{@render applicationCopy()}
 						<span class="visually-hidden"> (opens in a new tab)</span>
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				{:else}
+					<div class="application-link {application.kind}">
+						{@render applicationCopy()}
+					</div>
 				{/if}
 			{/each}
 		</div>
@@ -242,7 +248,6 @@
 		align-items: center;
 		justify-content: center;
 		gap: clamp(1.5rem, 6.8vw, 7rem);
-		padding-top: 3.75rem;
 	}
 
 	.application-link {
@@ -274,7 +279,7 @@
 		font-weight: 900;
 	}
 
-	.application-link:is(:hover, :focus-visible) {
+	a.application-link:is(:hover, :focus-visible) {
 		background: #ffffff12;
 	}
 
@@ -362,6 +367,15 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	@media (width >= 48rem) {
+		.application-links {
+			/* Match the desktop brackets' top edge and proportional height. */
+			inset-block: 15% auto;
+			width: 100%;
+			aspect-ratio: 100 / 21;
+		}
 	}
 
 	@media (width < 48rem) {
