@@ -18,6 +18,8 @@
 	import crescentSprite from '#lib/assets/sprites/iridescent-crescent-sprite.webp';
 	import orangeChevron from '#lib/assets/sprites/orange-white-chevron-sprite.svg';
 	import orangeZigzag from '#lib/assets/sprites/orange-white-zigzag-sprite.svg';
+	import mobileCorner from '#lib/assets/sprites/angle-mobile.webp';
+	import mobileZigzag from '#lib/assets/sprites/zigzag-mobile.webp';
 	import { faqItems } from '#lib/faq.ts';
 
 	const planetSlots = [
@@ -89,9 +91,15 @@
 		<img class="sprite-blue" src={blueSprite} alt="" />
 		<img class="sprite-blue-gold" src={blueGoldSprite} alt="" />
 		<img class="sprite-crescent" src={crescentSprite} alt="" />
-		<img class="sprite-corner" src={cornerSprite} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileCorner} />
+			<img class="sprite-corner" src={cornerSprite} alt="" />
+		</picture>
 		<img class="chevron-top" src={orangeChevron} alt="" />
-		<img class="zigzag-bottom" src={orangeZigzag} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileZigzag} />
+			<img class="zigzag-bottom" src={orangeZigzag} alt="" />
+		</picture>
 	</div>
 
 	<header>
@@ -599,8 +607,8 @@
 		}
 
 		.outline-star {
-			inset: auto auto 12% 4%;
-			width: clamp(2.5rem, 14%, 4.5rem);
+			inset: auto auto -4.25rem 2.5%;
+			width: clamp(3.25rem, 17%, 5rem);
 		}
 
 		.sprite-blue {
@@ -608,8 +616,8 @@
 		}
 
 		.sprite-blue-gold {
-			inset: auto 13% 5% auto;
-			width: clamp(3rem, 13%, 5.5rem);
+			inset: auto 17% -6.75rem auto;
+			width: clamp(3.25rem, 15.5%, 5.5rem);
 		}
 
 		.sprite-crescent {
@@ -620,8 +628,8 @@
 		}
 
 		.sprite-corner {
-			inset: auto auto -6% 4%;
-			width: clamp(5.5rem, 29%, 9rem);
+			inset: auto auto -9.625rem 2.75%;
+			width: clamp(6rem, 31.7%, 10rem);
 		}
 
 		.chevron-top {
@@ -630,7 +638,8 @@
 		}
 
 		.zigzag-bottom {
-			display: none;
+			inset: auto 6% calc(-1 * clamp(15rem, 70vw, 21.5rem)) auto;
+			width: clamp(4.5rem, 23.7%, 7.5rem);
 		}
 
 		.planet-card {

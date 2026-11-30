@@ -2,6 +2,10 @@
 	import { event } from '#lib/event.ts';
 	import medallion from '#lib/assets/brand/sfu-surge-medallion.svg';
 	import footerBracket from '#lib/assets/brackets/footer-bracket.svg';
+	import mobileFooterBracket from '#lib/assets/brackets/footer-bracket-mobile.webp';
+	import mobileFooterAngle from '#lib/assets/sprites/footer-angle-mobile.webp';
+	import mobileStreakLeft from '#lib/assets/sprites/footer-streak-one-mobile.webp';
+	import mobileStreakRight from '#lib/assets/sprites/footer-streak-two-mobile.webp';
 	import goldSprite from '#lib/assets/sprites/blue-gold-four-point-sprite.webp';
 	import blueSprite from '#lib/assets/sprites/blue-four-point-sprite.webp';
 	import crescent from '#lib/assets/sprites/iridescent-crescent-sprite.webp';
@@ -32,8 +36,16 @@
 			<img class="crescent" src={crescent} alt="" />
 			<img class="white-star" src={whiteStar} alt="" />
 			<img class="blue-star" src={blueStar} alt="" />
-			<img class="iridescent-angle" src={iridescentAngle} alt="" />
-			<img class="footer-bracket" src={footerBracket} alt="" />
+			<img class="footer-streak streak-left" src={mobileStreakLeft} alt="" />
+			<img class="footer-streak streak-right" src={mobileStreakRight} alt="" />
+			<picture>
+				<source media="(width < 48rem)" srcset={mobileFooterAngle} />
+				<img class="iridescent-angle" src={iridescentAngle} alt="" />
+			</picture>
+			<picture>
+				<source media="(width < 48rem)" srcset={mobileFooterBracket} />
+				<img class="footer-bracket" src={footerBracket} alt="" />
+			</picture>
 		</div>
 	</div>
 
@@ -71,6 +83,10 @@
 		position: absolute;
 		display: block;
 		height: auto;
+	}
+
+	.artwork .footer-streak {
+		display: none;
 	}
 
 	.orbit {
@@ -201,54 +217,69 @@
 			top: 21.57%;
 			left: 10.7%;
 			width: clamp(5rem, 24.13vw, 7.5rem);
-			rotate: 0deg;
 		}
 
 		.cluster {
 			width: min(100%, 29rem);
-			aspect-ratio: 402 / 230;
+			aspect-ratio: 402 / 200;
 		}
 
 		.cloud {
-			bottom: -3%;
+			bottom: -2%;
 			left: 8%;
-			width: 35%;
-		}
-
-		.blue-sprite {
-			bottom: 5%;
-			left: 25%;
 			width: 27%;
 		}
 
+		.blue-sprite {
+			bottom: 9%;
+			left: 23%;
+			width: 20%;
+		}
+
 		.crescent {
-			top: 6%;
-			left: 35%;
-			width: 25%;
+			top: 0;
+			left: 33%;
+			width: 22%;
 		}
 
 		.white-star {
-			top: 22%;
-			left: 43%;
-			width: 18%;
+			top: 12%;
+			left: 40%;
+			width: 17%;
 		}
 
 		.blue-star {
-			top: 9%;
-			right: 2%;
-			width: 23%;
+			top: -1%;
+			right: 1%;
+			width: 22%;
+		}
+
+		.artwork .footer-streak {
+			display: block;
+			width: 17.7%;
+		}
+
+		.streak-left {
+			bottom: -11%;
+			left: 33%;
+		}
+
+		.streak-right {
+			bottom: -20%;
+			left: 42%;
 		}
 
 		.iridescent-angle {
-			bottom: -8%;
-			left: 37%;
-			width: 48%;
+			bottom: 22%;
+			left: 51%;
+			width: 27.4%;
+			rotate: none;
 		}
 
 		.footer-bracket {
 			right: 4%;
-			bottom: -2%;
-			width: 45%;
+			bottom: 5%;
+			width: 38%;
 		}
 
 		.credits {

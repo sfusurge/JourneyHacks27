@@ -3,8 +3,11 @@
 	import { gsap } from 'gsap';
 	import { event, figmaEventDraft } from '#lib/event.ts';
 	import horizon from '#lib/assets/space/application-horizon.svg';
+	import mobileHorizon from '#lib/assets/space/application-horizon-mobile.svg';
 	import leftBracket from '#lib/assets/brackets/left-bracket-orange-gradient.webp';
 	import rightBracket from '#lib/assets/brackets/right-bracket-blue-gradient.webp';
+	import mobileLeftBracket from '#lib/assets/brackets/left-bracket-mobile.webp';
+	import mobileRightBracket from '#lib/assets/brackets/right-bracket-mobile.webp';
 	import largeOtter from '#lib/assets/otters/peeking-otter-large.svg';
 	import smallOtter from '#lib/assets/otters/peeking-otter.svg';
 	import whiteStar from '#lib/assets/space/stars/white-glowing-outline-star.webp';
@@ -109,7 +112,10 @@
 		<div class="otter otter-small"><img src={smallOtter} alt="" /></div>
 	</div>
 	<div class="ground" aria-hidden="true">
-		<img class="horizon" src={horizon} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileHorizon} />
+			<img class="horizon" src={horizon} alt="" />
+		</picture>
 	</div>
 	<div class="decoration" aria-hidden="true">
 		<div class="stars">
@@ -152,8 +158,14 @@
 				{/if}
 			{/each}
 		</div>
-		<img class="bracket bracket-left" src={leftBracket} alt="" aria-hidden="true" />
-		<img class="bracket bracket-right" src={rightBracket} alt="" aria-hidden="true" />
+		<picture aria-hidden="true">
+			<source media="(width < 48rem)" srcset={mobileLeftBracket} />
+			<img class="bracket bracket-left" src={leftBracket} alt="" />
+		</picture>
+		<picture aria-hidden="true">
+			<source media="(width < 48rem)" srcset={mobileRightBracket} />
+			<img class="bracket bracket-right" src={rightBracket} alt="" />
+		</picture>
 	</div>
 </section>
 
@@ -380,7 +392,12 @@
 
 	@media (width < 48rem) {
 		section {
-			padding-top: 8.5rem;
+			padding-top: clamp(4.75rem, 22.9vw, 6.5rem);
+		}
+
+		.horizon {
+			width: 248%;
+			margin-left: -74%;
 		}
 
 		h2 {
@@ -388,34 +405,35 @@
 		}
 
 		.otter-large {
-			top: -6.25rem;
+			top: calc(-1 * clamp(7.5rem, 35.6vw, 9.5rem));
 			right: 19%;
 			width: 28.3%;
 			max-width: 9rem;
 		}
 
 		.otter-small {
-			top: 0.5rem;
+			top: -2.125rem;
 			right: 7.5%;
 			width: 13.9%;
 			max-width: 4.5rem;
 		}
 
 		.scene {
-			height: 34rem;
-			margin-top: 6.75rem;
+			height: 36rem;
+			margin-top: 5.75rem;
 		}
 
 		.application-links {
 			flex-direction: column;
 			justify-content: flex-start;
-			gap: 3.25rem;
-			padding-top: 7.1rem;
+			gap: 4.3125rem;
+			padding-top: 8.5625rem;
 		}
 
 		.application-link {
 			min-width: 7.5625rem;
-			padding: 0.375rem 0.25rem 0.875rem;
+			padding: 0 0.25rem 0.875rem;
+			line-height: 1.25;
 		}
 
 		.hacker {
@@ -429,35 +447,33 @@
 
 		.bracket {
 			top: 0;
-			width: 34.5%;
+			width: 47.5%;
 			max-width: 12rem;
 		}
 
 		.bracket-left {
-			left: 9.2%;
-			rotate: 43deg;
+			left: 2%;
 		}
 
 		.bracket-right {
-			top: 19rem;
-			right: 12.2%;
-			rotate: 43deg;
+			top: 18.5rem;
+			right: 5%;
 		}
 
 		.stars {
-			top: 13.5rem;
-			right: 6.2%;
+			top: 9.875rem;
+			right: 9%;
 			left: auto;
-			width: 39%;
+			width: 29%;
 			max-width: 12rem;
 		}
 
 		.sprites {
 			top: auto;
 			right: auto;
-			bottom: 3rem;
-			left: 4%;
-			width: 29%;
+			bottom: 4rem;
+			left: 5%;
+			width: 28%;
 			max-width: 9rem;
 		}
 	}

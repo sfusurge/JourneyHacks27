@@ -65,8 +65,30 @@
 	}
 
 	@media (width < 48rem) {
+		.faq-and-apply {
+			--application-sky-depth: 16vw;
+		}
+
 		.faq-sky {
-			--transition-gap: clamp(9rem, 42vw, 15rem);
+			--transition-gap: clamp(24rem, 131.6vw, 35rem);
+		}
+
+		.faq-sky::before {
+			--hill-top: calc(100% - var(--application-sky-depth));
+			background:
+				radial-gradient(
+					ellipse 104% clamp(16rem, 96vw, 29rem) at -51%
+						calc(var(--hill-top) - var(--transition-gap) + 2rem),
+					var(--color-amber) 67%,
+					transparent 100%
+				),
+				radial-gradient(
+					ellipse 100% clamp(26rem, 150vw, 44rem) at -37% calc(var(--hill-top) - 27vw),
+					#fde78e 63%,
+					transparent 100%
+				),
+				radial-gradient(ellipse at 96% 0%, var(--color-indigo) 10%, transparent 58%),
+				var(--color-blue);
 		}
 	}
 </style>
