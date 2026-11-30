@@ -28,8 +28,6 @@
 	import mobileBlueSprite from '#lib/assets/sprites/about-mobile-blue-sprite.webp';
 	import leftBrow from '#lib/assets/space/comets/about-left-brow.webp';
 	import rightBrow from '#lib/assets/space/comets/about-right-brow.webp';
-	import grunge from '#lib/assets/space/clouds/about-grunge.webp';
-	import grain from '#lib/assets/space/clouds/about-grain.webp';
 
 	type Artwork = {
 		id: string;
@@ -409,8 +407,6 @@
 		<h2 id="about-heading">What is Journey Hacks?</h2>
 		<p>{figmaEventDraft.description}</p>
 	</div>
-	<div class="texture grunge" style:background-image={`url(${grunge})`} aria-hidden="true"></div>
-	<div class="texture grain" style:background-image={`url(${grain})`} aria-hidden="true"></div>
 </section>
 
 <style>
@@ -419,10 +415,10 @@
 		position: relative;
 		isolation: isolate;
 		container-type: inline-size;
-		overflow: clip;
+		overflow: var(--about-overflow, clip);
 		min-height: 86.25vw;
 		padding-block: 48.214vw 24.074vw;
-		background: var(--color-blue);
+		background: var(--intro-section-background, var(--color-blue));
 		scroll-margin-top: 2rem;
 	}
 
@@ -470,24 +466,6 @@
 		margin: 0;
 		font-size: clamp(1rem, 1.5873vw, 2rem);
 		line-height: 1.21;
-	}
-
-	.grain {
-		background-size: 1517px 853px;
-	}
-
-	.texture {
-		position: absolute;
-		inset: 0;
-		z-index: 2;
-		pointer-events: none;
-		mix-blend-mode: overlay;
-		background-repeat: repeat;
-	}
-
-	.grunge {
-		background-size: 1920px 1280px;
-		opacity: 0.2;
 	}
 
 	@media (max-width: 767px) {
