@@ -17,6 +17,7 @@
 	import cornerSprite from '#lib/assets/sprites/iridescent-angle-sprite.svg';
 	import crescentSprite from '#lib/assets/sprites/iridescent-crescent-sprite.webp';
 	import orangeChevron from '#lib/assets/sprites/orange-white-chevron-sprite.svg';
+	import orangeZigzag from '#lib/assets/sprites/orange-white-zigzag-sprite.svg';
 	import { faqItems } from '#lib/faq.ts';
 
 	const planetSlots = [
@@ -90,7 +91,7 @@
 		<img class="sprite-crescent" src={crescentSprite} alt="" />
 		<img class="sprite-corner" src={cornerSprite} alt="" />
 		<img class="chevron-top" src={orangeChevron} alt="" />
-		<img class="chevron-bottom" src={orangeChevron} alt="" />
+		<img class="zigzag-bottom" src={orangeZigzag} alt="" />
 	</div>
 
 	<header>
@@ -165,17 +166,7 @@
 <style>
 	section {
 		position: relative;
-		overflow: hidden;
 		padding-block: clamp(3rem, 7vw, 6rem) clamp(3rem, 6vw, 5rem);
-		background:
-			radial-gradient(
-				ellipse at 4% 108%,
-				var(--color-amber) 8%,
-				var(--color-gold) 17%,
-				transparent 53%
-			),
-			radial-gradient(ellipse at 96% 0%, var(--color-indigo) 15%, transparent 74%),
-			var(--color-blue);
 	}
 
 	header {
@@ -325,8 +316,7 @@
 		width: clamp(5.5rem, 11%, 10rem);
 	}
 
-	.chevron-top,
-	.chevron-bottom {
+	.chevron-top {
 		width: clamp(4.25rem, 9%, 8.2rem);
 	}
 
@@ -334,9 +324,9 @@
 		inset: 8% 6% auto auto;
 	}
 
-	.chevron-bottom {
-		inset: auto 5% -4% auto;
-		transform: scaleX(-1) rotate(-18deg);
+	.zigzag-bottom {
+		inset: auto 5% -8% auto;
+		width: clamp(4.25rem, 9%, 8.2rem);
 	}
 
 	.planet-card {
@@ -632,7 +622,7 @@
 			width: clamp(2.6rem, 13%, 5rem);
 		}
 
-		.chevron-bottom {
+		.zigzag-bottom {
 			display: none;
 		}
 
