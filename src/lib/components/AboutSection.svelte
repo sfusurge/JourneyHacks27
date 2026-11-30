@@ -128,8 +128,7 @@
 			y: 114.8,
 			size: 1512,
 			width: 1512,
-			height: 2711,
-			travel: 40
+			height: 2711
 		},
 		{
 			id: '462:488-8',
@@ -149,8 +148,7 @@
 			y: 73,
 			size: 500,
 			width: 500,
-			height: 1141,
-			travel: 24
+			height: 1141
 		},
 		{
 			id: '462:489-10',
@@ -159,8 +157,7 @@
 			y: -60,
 			size: 500,
 			width: 500,
-			height: 1141,
-			travel: 24
+			height: 1141
 		},
 		{
 			id: '462:491-11',
@@ -169,8 +166,7 @@
 			y: 429.94,
 			size: 469,
 			width: 469,
-			height: 597,
-			travel: 96
+			height: 597
 		},
 		{
 			id: '462:492-12',
@@ -179,8 +175,7 @@
 			y: 0,
 			size: 638,
 			width: 638,
-			height: 857,
-			travel: 80
+			height: 857
 		},
 		{
 			id: '462:501-13',
@@ -189,8 +184,7 @@
 			y: 292,
 			size: 561,
 			width: 561,
-			height: 351,
-			travel: 112
+			height: 351
 		},
 		{
 			id: '462:512-14',
@@ -199,8 +193,7 @@
 			y: 1076,
 			size: 180,
 			width: 180,
-			height: 179,
-			travel: 40
+			height: 179
 		},
 		{
 			id: '462:520-15',
@@ -209,8 +202,7 @@
 			y: 611.97,
 			size: 84,
 			width: 84,
-			height: 84,
-			travel: 40
+			height: 84
 		},
 		{
 			id: '462:521-16',
@@ -219,8 +211,7 @@
 			y: 431.18,
 			size: 87,
 			width: 87,
-			height: 86,
-			travel: 40
+			height: 86
 		},
 		{
 			id: '462:522-17',
@@ -229,8 +220,7 @@
 			y: 918.18,
 			size: 95,
 			width: 95,
-			height: 95,
-			travel: 40
+			height: 95
 		},
 		{
 			id: '462:715-18',
@@ -239,8 +229,7 @@
 			y: 760.02,
 			size: 18,
 			width: 18,
-			height: 12,
-			travel: 80
+			height: 12
 		},
 		{
 			id: '462:716-19',
@@ -249,8 +238,7 @@
 			y: 759.52,
 			size: 18,
 			width: 18,
-			height: 12,
-			travel: 80
+			height: 12
 		}
 	];
 
@@ -262,8 +250,7 @@
 			y: -29.03,
 			size: 402,
 			width: 402,
-			height: 1148,
-			travel: 24
+			height: 1148
 		},
 		{
 			id: '462:3279-1',
@@ -272,8 +259,7 @@
 			y: 146,
 			size: 402,
 			width: 402,
-			height: 319,
-			travel: 40
+			height: 319
 		},
 		{
 			id: '465:516-2',
@@ -293,8 +279,7 @@
 			y: 130.89,
 			size: 257,
 			width: 257,
-			height: 380,
-			travel: 24
+			height: 380
 		},
 		{
 			id: '462:3294-4',
@@ -303,8 +288,7 @@
 			y: 61.81,
 			size: 269,
 			width: 269,
-			height: 347,
-			travel: 24
+			height: 347
 		},
 		{
 			id: '462:3294-5',
@@ -313,8 +297,7 @@
 			y: 21.96,
 			size: 269,
 			width: 269,
-			height: 347,
-			travel: 24
+			height: 347
 		},
 		{
 			id: '462:3296-6',
@@ -323,8 +306,7 @@
 			y: 154.96,
 			size: 188,
 			width: 188,
-			height: 215,
-			travel: 96
+			height: 215
 		},
 		{
 			id: '462:3297-7',
@@ -333,8 +315,7 @@
 			y: 0,
 			size: 248,
 			width: 248,
-			height: 309,
-			travel: 80
+			height: 309
 		},
 		{
 			id: '462:501-8',
@@ -343,8 +324,7 @@
 			y: 105.24,
 			size: 202.1946,
 			width: 561,
-			height: 351,
-			travel: 112
+			height: 351
 		},
 		{
 			id: '462:520-9',
@@ -353,8 +333,7 @@
 			y: 350.03,
 			size: 25.4932,
 			width: 84,
-			height: 84,
-			travel: 40
+			height: 84
 		},
 		{
 			id: '462:521-10',
@@ -363,8 +342,7 @@
 			y: 286.92,
 			size: 26.4546,
 			width: 87,
-			height: 86,
-			travel: 40
+			height: 86
 		},
 		{
 			id: '465:517-11',
@@ -373,8 +351,7 @@
 			y: 355.4,
 			size: 122,
 			width: 122,
-			height: 582,
-			travel: 24
+			height: 582
 		},
 		{
 			id: '462:3317-12',
@@ -383,8 +360,7 @@
 			y: 522,
 			size: 55,
 			width: 55,
-			height: 55,
-			travel: 40
+			height: 55
 		},
 		{
 			id: '462:522-13',
@@ -393,8 +369,7 @@
 			y: 356.79,
 			size: 28.8213,
 			width: 95,
-			height: 95,
-			travel: 40
+			height: 95
 		},
 		{
 			id: '465:514-14',
