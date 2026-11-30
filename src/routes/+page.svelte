@@ -28,11 +28,25 @@
 
 <style>
 	.page {
+		--desktop-scene-width: 108rem;
+		--scene-vw: 1vw;
 		overflow-x: clip;
 	}
 
+	@media (width > 108rem) {
+		.page {
+			--scene-vw: calc(var(--desktop-scene-width) / 100);
+		}
+
+		/* Scale the desktop composition as a whole, without adding gutters. */
+		.faq-and-apply,
+		.page > :global(footer) {
+			zoom: tan(atan2(100vw, var(--desktop-scene-width)));
+		}
+	}
+
 	.faq-and-apply {
-		--application-sky-depth: 28vw;
+		--application-sky-depth: calc(28 * var(--scene-vw));
 		isolation: isolate;
 	}
 
@@ -50,11 +64,11 @@
 		pointer-events: none;
 		/* Anchor the sun to the hill and size its upper reach from the transition gap. */
 		--hill-top: calc(100% - var(--application-sky-depth));
-		--sun-drop: 4vw;
+		--sun-drop: calc(4 * var(--scene-vw));
 		--sun-radius: calc(var(--transition-gap) + clamp(7rem, 17vw, 13.5rem) + var(--sun-drop));
 		background:
 			radial-gradient(
-				ellipse 49% clamp(11rem, 19vw, 20rem) at 4% calc(var(--hill-top) - 18vw),
+				ellipse 49% clamp(11rem, 19vw, 20rem) at 4% calc(var(--hill-top) - 18 * var(--scene-vw)),
 				var(--color-amber) 42%,
 				#ffca36 65%,
 				transparent 100%

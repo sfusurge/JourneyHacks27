@@ -74,7 +74,7 @@
 	.footer {
 		position: relative;
 		isolation: isolate;
-		min-height: clamp(28rem, 33.93vw, 38rem);
+		min-height: clamp(28rem, calc(33.93 * var(--scene-vw, 1vw)), 38rem);
 		overflow: hidden;
 		background: var(--color-indigo);
 		color: var(--color-white);
@@ -120,7 +120,7 @@
 	.gold-sprite {
 		top: 0;
 		left: 41.07%;
-		width: clamp(7rem, 11.44vw, 13rem);
+		width: clamp(7rem, 11.44%, 13rem);
 		rotate: -22deg;
 	}
 
@@ -128,7 +128,7 @@
 		position: absolute;
 		right: 0;
 		bottom: 0;
-		width: min(54vw, 61rem);
+		width: min(54%, 61rem);
 		aspect-ratio: 816 / 445;
 	}
 
@@ -181,7 +181,7 @@
 		position: absolute;
 		z-index: 1;
 		bottom: 2.25rem;
-		left: clamp(1.5rem, 3.11vw, 4rem);
+		left: clamp(1.5rem, 3.11%, 4rem);
 	}
 
 	.event-name,

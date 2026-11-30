@@ -248,7 +248,7 @@
 	.scene {
 		position: relative;
 		width: min(100%, 108rem);
-		height: clamp(26rem, 29.17vw, 32rem);
+		height: clamp(26rem, calc(29.17 * var(--scene-vw, 1vw)), 32rem);
 		margin: clamp(5rem, 7.6vw, 8rem) auto 0;
 	}
 
