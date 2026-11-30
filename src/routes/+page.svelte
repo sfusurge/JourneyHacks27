@@ -39,7 +39,7 @@
 	.faq-sky {
 		position: relative;
 		/* Keep the FAQ sprites above the hill instead of moving them with the transition. */
-		--transition-gap: clamp(8rem, 20vw, 19rem);
+		--transition-gap: clamp(9rem, 25vw, 24rem);
 		padding-bottom: var(--transition-gap);
 	}
 
@@ -49,17 +49,22 @@
 		z-index: -1;
 		pointer-events: none;
 		/* Anchor the sun to the hill and size its upper reach from the transition gap. */
+		--hill-top: calc(100% - var(--application-sky-depth));
 		--sun-drop: 4vw;
-		--sun-radius: calc(var(--transition-gap) + clamp(5rem, 14vw, 10rem) + var(--sun-drop));
+		--sun-radius: calc(var(--transition-gap) + clamp(7rem, 17vw, 13.5rem) + var(--sun-drop));
 		background:
 			radial-gradient(
-				ellipse 57% var(--sun-radius) at 5%
-					calc(100% - var(--application-sky-depth) + var(--sun-drop)),
-				var(--color-amber) 48%,
-				var(--color-gold) 76%,
+				ellipse 49% clamp(11rem, 19vw, 20rem) at 4% calc(var(--hill-top) - 18vw),
+				var(--color-amber) 42%,
+				#ffca36 65%,
 				transparent 100%
 			),
-			radial-gradient(ellipse at 96% 0%, var(--color-indigo) 15%, transparent 74%),
+			radial-gradient(
+				ellipse 57% var(--sun-radius) at 5% calc(var(--hill-top) + var(--sun-drop)),
+				#fde78e 54%,
+				transparent 100%
+			),
+			radial-gradient(ellipse at 96% 0%, var(--color-indigo) 15%, transparent 66%),
 			var(--color-blue);
 		content: '';
 	}
@@ -74,7 +79,6 @@
 		}
 
 		.faq-sky::before {
-			--hill-top: calc(100% - var(--application-sky-depth));
 			background:
 				radial-gradient(
 					ellipse 104% clamp(16rem, 96vw, 29rem) at -51%

@@ -44,7 +44,8 @@
 			(context) => {
 				if (!context.conditions?.allowMotion || !('IntersectionObserver' in window)) return;
 
-				const brackets = Array.from(section.querySelectorAll<HTMLElement>('.bracket'));
+				const compact = context.conditions.compact;
+				const brackets = section.querySelectorAll<HTMLElement>('.bracket');
 				const otters = section.querySelectorAll('.otter img');
 				const reveal = gsap.timeline({ paused: true });
 				brackets.forEach((bracket, index) => {
@@ -55,11 +56,9 @@
 								scene.clientWidth / 2 -
 								bracket.offsetLeft -
 								bracket.clientWidth / 2 +
-								(index === 0 ? -1 : 1) * bracket.clientWidth * 0.12,
+								(index === 0 ? -1 : 1) * bracket.clientWidth * (compact ? 0.12 : 0.44),
 							y: () =>
-								context.conditions?.compact
-									? scene.clientHeight / 2 - bracket.offsetTop - bracket.clientHeight / 2
-									: 0
+								compact ? scene.clientHeight / 2 - bracket.offsetTop - bracket.clientHeight / 2 : 0
 						},
 						{ x: 0, y: 0, duration: 1.25, ease: 'power3.out' },
 						0
@@ -383,10 +382,27 @@
 
 	@media (width >= 48rem) {
 		.application-links {
-			/* Match the desktop brackets' top edge and proportional height. */
-			inset-block: 15% auto;
+			/* Center the row between the two staggered brackets. */
+			inset-block: 16% auto;
 			width: 100%;
 			aspect-ratio: 100 / 21;
+			gap: clamp(2rem, 7.7vw, 7.25rem);
+		}
+
+		.application-link {
+			width: 19.2%;
+			padding-inline: 0;
+			padding-bottom: 0.5rem;
+		}
+
+		.bracket-left {
+			top: 20%;
+			left: 1.6%;
+		}
+
+		.bracket-right {
+			top: 11%;
+			right: 1.25%;
 		}
 	}
 

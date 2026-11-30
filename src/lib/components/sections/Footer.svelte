@@ -9,7 +9,9 @@
 	import goldSprite from '#lib/assets/sprites/blue-gold-four-point-sprite.webp';
 	import blueSprite from '#lib/assets/sprites/blue-four-point-sprite.webp';
 	import crescent from '#lib/assets/sprites/iridescent-crescent-sprite.webp';
-	import iridescentAngle from '#lib/assets/sprites/iridescent-angle-sprite.svg';
+	import desktopFooterAngle from '#lib/assets/sprites/footer-angle-desktop.webp';
+	import desktopStreakLeft from '#lib/assets/sprites/footer-streak-left-desktop.webp';
+	import desktopStreakRight from '#lib/assets/sprites/footer-streak-right-desktop.webp';
 	import cloud from '#lib/assets/space/clouds/cloud.webp';
 	import blueStar from '#lib/assets/space/stars/blue-glowing-outline-diamond.webp';
 	import whiteStar from '#lib/assets/space/stars/white-glowing-outline-star.webp';
@@ -32,15 +34,22 @@
 		<img class="gold-sprite" src={goldSprite} alt="" />
 		<div class="cluster">
 			<img class="cloud" src={cloud} alt="" />
+			<picture>
+				<source media="(width < 48rem)" srcset={mobileStreakLeft} />
+				<img class="footer-streak streak-left" src={desktopStreakLeft} alt="" />
+			</picture>
+			<picture>
+				<source media="(width < 48rem)" srcset={mobileStreakRight} />
+				<img class="footer-streak streak-right" src={desktopStreakRight} alt="" />
+			</picture>
 			<img class="blue-sprite" src={blueSprite} alt="" />
 			<img class="crescent" src={crescent} alt="" />
 			<img class="white-star" src={whiteStar} alt="" />
 			<img class="blue-star" src={blueStar} alt="" />
-			<img class="footer-streak streak-left" src={mobileStreakLeft} alt="" />
-			<img class="footer-streak streak-right" src={mobileStreakRight} alt="" />
+
 			<picture>
 				<source media="(width < 48rem)" srcset={mobileFooterAngle} />
-				<img class="iridescent-angle" src={iridescentAngle} alt="" />
+				<img class="iridescent-angle" src={desktopFooterAngle} alt="" />
 			</picture>
 			<picture>
 				<source media="(width < 48rem)" srcset={mobileFooterBracket} />
@@ -85,8 +94,18 @@
 		height: auto;
 	}
 
-	.artwork .footer-streak {
-		display: none;
+	.footer-streak {
+		width: 21.8%;
+	}
+
+	.streak-left {
+		left: 36%;
+		bottom: -27%;
+	}
+
+	.streak-right {
+		left: 47.5%;
+		bottom: -35%;
 	}
 
 	.orbit {
@@ -147,16 +166,15 @@
 	}
 
 	.iridescent-angle {
-		bottom: -8%;
-		left: 39%;
-		width: 48%;
-		rotate: 90deg;
+		bottom: 20%;
+		left: 54%;
+		width: 27.5%;
 	}
 
 	.footer-bracket {
-		right: -1%;
-		bottom: -1%;
-		width: 45%;
+		right: 0;
+		bottom: 0;
+		width: 38.7%;
 	}
 
 	.credits {
@@ -254,9 +272,14 @@
 			width: 22%;
 		}
 
-		.artwork .footer-streak {
-			display: block;
+		.footer-streak {
 			width: 17.7%;
+		}
+
+		.footer-streak,
+		.iridescent-angle,
+		.footer-bracket {
+			z-index: 1;
 		}
 
 		.streak-left {
