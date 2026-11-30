@@ -1,7 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { figmaEventDraft } from '#lib/event.ts';
 	import largeComet from '#lib/assets/space/comets/about-large-comet.webp';
 	import smallComet from '#lib/assets/space/comets/about-small-comet.webp';
@@ -42,58 +39,8 @@
 		size: number;
 		width: number;
 		height: number;
-		travel: number;
 		transform?: string;
 	};
-
-	let section: HTMLElement;
-
-	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
-		const media = gsap.matchMedia();
-		media.add(
-			{
-				desktop: '(min-width: 768px)',
-				mobile: '(max-width: 767px)',
-				reduceMotion: '(prefers-reduced-motion: reduce)'
-			},
-			(context) => {
-				if (context.conditions?.reduceMotion) return;
-				const desktop = context.conditions?.desktop;
-				const timeline = gsap.timeline({
-					id: 'about-parallax',
-					paused: true,
-					defaults: { duration: 1, ease: 'none' }
-				});
-				const targets = section.querySelectorAll<HTMLImageElement>(
-					`.${desktop ? 'desktop' : 'mobile'} [data-travel]`
-				);
-				for (const target of targets) {
-					const travel = Number(target.dataset.travel) * (desktop ? 1 : 0.5);
-					if (travel) timeline.fromTo(target, { y: -travel / 2 }, { y: travel / 2 }, 0);
-				}
-				if (desktop) timeline.fromTo(section.querySelector('.copy'), { y: -6 }, { y: 6 }, 0);
-				ScrollTrigger.create({
-					id: 'about-parallax',
-					trigger: section,
-					animation: timeline,
-					start: 'top bottom',
-					end: 'bottom top',
-					scrub: true,
-					invalidateOnRefresh: true
-				});
-			},
-			section
-		);
-		let mounted = true;
-		void document.fonts.ready.then(() => {
-			if (mounted) ScrollTrigger.refresh();
-		});
-		return () => {
-			mounted = false;
-			media.revert();
-		};
-	});
 
 	// SVG bounds include blur padding; their matrices preserve Figma's off-canvas placement.
 	const desktopArtwork: Artwork[] = [
@@ -105,7 +52,6 @@
 			size: 4050.23,
 			width: 4050.23,
 			height: 3253.15,
-			travel: 0,
 			transform:
 				'matrix(-0.5447329878807068, -0.838609516620636, -0.838609516620636, 0.5447329878807068, 0, 0)'
 		},
@@ -117,7 +63,6 @@
 			size: 1664.71,
 			width: 1664.71,
 			height: 1563.24,
-			travel: 24,
 			transform:
 				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
 		},
@@ -129,7 +74,6 @@
 			size: 1664.71,
 			width: 1664.71,
 			height: 1563.24,
-			travel: 24,
 			transform:
 				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
 		},
@@ -141,7 +85,6 @@
 			size: 1858.6,
 			width: 1858.6,
 			height: 2275.02,
-			travel: 24,
 			transform:
 				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
 		},
@@ -153,7 +96,6 @@
 			size: 2175.86,
 			width: 2175.86,
 			height: 2275.02,
-			travel: 24,
 			transform:
 				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
 		},
@@ -165,7 +107,6 @@
 			size: 2175.86,
 			width: 2175.86,
 			height: 2275.02,
-			travel: 24,
 			transform:
 				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
 		},
@@ -177,7 +118,6 @@
 			size: 1649.78,
 			width: 1649.78,
 			height: 1657.49,
-			travel: 24,
 			transform:
 				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
 		},
@@ -199,7 +139,6 @@
 			size: 1337.0,
 			width: 1337.0,
 			height: 1753.42,
-			travel: 24,
 			transform:
 				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
 		},
@@ -344,7 +283,6 @@
 			size: 1261.83,
 			width: 1261.83,
 			height: 1319.34,
-			travel: 24,
 			transform:
 				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
 		},
@@ -466,14 +404,13 @@
 			size: 1261.83,
 			width: 1261.83,
 			height: 1319.34,
-			travel: 24,
 			transform:
 				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
 		}
 	];
 </script>
 
-<section bind:this={section} id="about" aria-labelledby="about-heading">
+<section id="about" aria-labelledby="about-heading">
 	{#each [{ name: 'desktop', artwork: desktopArtwork }, { name: 'mobile', artwork: mobileArtwork }] as scene (scene.name)}
 		<div class="artwork {scene.name}" aria-hidden="true">
 			{#each scene.artwork as layer (layer.id)}
@@ -488,7 +425,6 @@
 						alt=""
 						loading="lazy"
 						decoding="async"
-						data-travel={layer.travel}
 					/>
 				</div>
 			{/each}
