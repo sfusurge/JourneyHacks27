@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="83.8591" height="83.8591" viewBox="0 0 83.8591 83.8591" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Star 76" filter="url(#filter0_g_0_202)">
+<mask id="stroke0_0_202" fill="white">
+<path d="M38.8114 9.21397C40 6.49333 43.8591 6.49333 45.0477 9.21397L53.5131 28.5901C53.8563 29.3757 54.4834 30.0028 55.269 30.346L74.6451 38.8114C77.3658 40 77.3658 43.8591 74.6451 45.0477L55.269 53.5131C54.4834 53.8563 53.8563 54.4834 53.5131 55.269L45.0477 74.6451C43.8591 77.3658 40 77.3658 38.8113 74.6451L30.346 55.269C30.0028 54.4834 29.3757 53.8563 28.5901 53.5131L9.21397 45.0477C6.49333 43.8591 6.49333 40 9.21397 38.8113L28.5901 30.346C29.3757 30.0028 30.0028 29.3757 30.346 28.5901L38.8114 9.21397Z"/>
+</mask>
+<path d="M28.5901 30.346L9.21397 38.8113C6.49333 40 6.49333 43.8591 9.21397 45.0477L28.5901 53.5131C29.3757 53.8563 30.0028 54.4834 30.346 55.269L38.8113 74.6451C40 77.3658 43.8591 77.3658 45.0477 74.6451L53.5131 55.269C53.8563 54.4834 54.4834 53.8563 55.269 53.5131L74.6451 45.0477C77.3658 43.8591 77.3658 40 74.6451 38.8114L55.269 30.346C54.4834 30.0028 53.8563 29.3757 53.5131 28.5901L45.0477 9.21397C43.8591 6.49333 40 6.49333 38.8114 9.21397L30.346 28.5901C30.0028 29.3757 29.3757 30.0028 28.5901 30.346Z" stroke-width="13.2305" stroke="#0274F7" mask="url(#stroke0_0_202)"/>
+</g>
+<defs>
+<filter id="filter0_g_0_202" x="0" y="0" width="83.8591" height="83.8591" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.99900001287460327 0.99900001287460327" numOctaves="3" seed="450" />
+<feDisplacementMap in="shape" scale="14.346981048583984" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
+<feMerge result="effect1_texture_0_202">
+<feMergeNode in="displacedImage"/>
+</feMerge>
+</filter>
+</defs>
+</svg>

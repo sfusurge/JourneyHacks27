@@ -1,28 +1,42 @@
 <script lang="ts">
 	import { gsap } from 'gsap';
 	import { onMount } from 'svelte';
+	import desktopBackdrop from '#lib/assets/space/faq-desktop-backdrop.webp';
+	import mobileBackdrop from '#lib/assets/space/faq-mobile-backdrop.webp';
 	import leftConstellation from '#lib/assets/space/constellations/faq-left-constellation.svg';
-	import upperConstellation from '#lib/assets/space/constellations/faq-upper-constellation.svg';
+	import desktopConstellation from '#lib/assets/space/constellations/faq-desktop-left.svg';
+	import mobileConstellation from '#lib/assets/space/constellations/faq-mobile-left.svg';
 	import orbit from '#lib/assets/space/orbits/tilted-dashed-faq-orbit.svg';
+	import desktopOrbit from '#lib/assets/space/orbits/faq-desktop-orbit.svg';
+	import mobileOrbit from '#lib/assets/space/orbits/faq-mobile-orbit.svg';
 	import bluePlanet from '#lib/assets/space/planets/blue-rimmed-planet.webp';
 	import goldPlanet from '#lib/assets/space/planets/gold-rimmed-planet.webp';
 	import orangePlanet from '#lib/assets/space/planets/orange-rimmed-planet.webp';
+	import mobileGoldPlanet from '#lib/assets/space/planets/faq-mobile-gold.svg';
 	import smallBluePlanet from '#lib/assets/space/planets/small-white-to-blue-planet.webp';
+	import desktopSmallBluePlanet from '#lib/assets/space/planets/faq-small-blue.svg';
 	import smallOrangePlanet from '#lib/assets/space/planets/small-white-to-orange-planet.webp';
+	import mobileMoonBlue from '#lib/assets/space/planets/faq-mobile-moon-blue.svg';
+	import mobileMoonBlueRim from '#lib/assets/space/planets/faq-mobile-moon-blue-rim.svg';
+	import mobileMoonGold from '#lib/assets/space/planets/faq-mobile-moon-gold.svg';
+	import mobileMoonOrange from '#lib/assets/space/planets/faq-mobile-moon-orange.svg';
 	import outlineStar from '#lib/assets/space/stars/blue-outline-star.svg';
+	import mobileOutlineStar from '#lib/assets/space/stars/faq-mobile-outline-star.svg';
 	import largeStar from '#lib/assets/space/stars/large-translucent-star.svg';
 	import smallStar from '#lib/assets/space/stars/small-translucent-star.svg';
 	import blueSprite from '#lib/assets/sprites/blue-four-point-sprite.webp';
 	import blueGoldSprite from '#lib/assets/sprites/blue-gold-four-point-sprite.webp';
 	import cornerSprite from '#lib/assets/sprites/iridescent-angle-sprite.svg';
-	import crescentSprite from '#lib/assets/sprites/iridescent-crescent-sprite.webp';
+	import mobileCrescent from '#lib/assets/sprites/faq-mobile-crescent.svg';
+	import mobileRibbon from '#lib/assets/sprites/faq-mobile-ribbon.svg';
 	import orangeChevron from '#lib/assets/sprites/orange-white-chevron-sprite.svg';
+	import mobileChevron from '#lib/assets/sprites/faq-mobile-chevron.svg';
 	import { faqItems } from '#lib/faq.ts';
 
 	const planetSlots = [
-		{ name: 'gold', image: goldPlanet },
-		{ name: 'blue', image: bluePlanet },
-		{ name: 'orange', image: orangePlanet }
+		{ name: 'gold', image: goldPlanet, x: 1184.5, y: 366.5, diameter: 243 },
+		{ name: 'blue', image: bluePlanet, x: 507, y: 407, diameter: 274 },
+		{ name: 'orange', image: orangePlanet, x: 927, y: 604, diameter: 308 }
 	] as const;
 	const planetImages: HTMLImageElement[] = [];
 	let featuredIndex = $state(0);
@@ -72,24 +86,34 @@
 </script>
 
 <section id="faq" aria-labelledby="faq-heading">
+	<picture>
+		<source media="(width < 48rem)" srcset={mobileBackdrop} />
+		<img class="faq-backdrop" src={desktopBackdrop} alt="" loading="lazy" />
+	</picture>
 	<div class="section-art" aria-hidden="true">
+		<img class="desktop-constellation" src={desktopConstellation} alt="" />
+		<img class="mobile-constellation" src={mobileConstellation} alt="" loading="lazy" />
 		<div class="constellation constellation-left">
 			<img class="constellation-lines" src={leftConstellation} alt="" />
 			<img class="constellation-star star-left" src={largeStar} alt="" />
 			<img class="constellation-star star-middle" src={largeStar} alt="" />
 		</div>
-		<div class="constellation constellation-upper">
-			<img class="constellation-lines" src={upperConstellation} alt="" />
-			<img class="constellation-star star-upper-start" src={smallStar} alt="" />
-			<img class="constellation-star star-upper-end" src={smallStar} alt="" />
-		</div>
 		<img class="star-top" src={smallStar} alt="" />
-		<img class="outline-star" src={outlineStar} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileOutlineStar} />
+			<img class="outline-star" src={outlineStar} alt="" />
+		</picture>
 		<img class="sprite-blue" src={blueSprite} alt="" />
 		<img class="sprite-blue-gold" src={blueGoldSprite} alt="" />
-		<img class="sprite-crescent" src={crescentSprite} alt="" />
-		<img class="sprite-corner" src={cornerSprite} alt="" />
-		<img class="chevron-top" src={orangeChevron} alt="" />
+		<img class="sprite-crescent" src={mobileCrescent} alt="" loading="lazy" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileRibbon} />
+			<img class="sprite-corner" src={cornerSprite} alt="" />
+		</picture>
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileChevron} />
+			<img class="chevron-top" src={orangeChevron} alt="" />
+		</picture>
 		<img class="chevron-bottom" src={orangeChevron} alt="" />
 	</div>
 
@@ -100,13 +124,19 @@
 
 	<div class="scene">
 		<div class="orbit-art" aria-hidden="true">
+			<img class="desktop-orbit" src={desktopOrbit} alt="" />
+			<img class="desktop-moon desktop-moon-orange" src={smallOrangePlanet} alt="" />
+			<img class="desktop-moon desktop-moon-blue" src={desktopSmallBluePlanet} alt="" />
 			<div class="orbit-track">
 				<img class="small-planet-orange" src={smallOrangePlanet} alt="" />
 				<img class="orbit" src={orbit} alt="" />
 			</div>
 			<img class="small-planet small-planet-blue" src={smallBluePlanet} alt="" />
-			<img class="small-planet mobile-planet-blue" src={bluePlanet} alt="" />
-			<img class="small-planet mobile-planet-orange" src={orangePlanet} alt="" />
+			<img class="mobile-orbit" src={mobileOrbit} alt="" loading="lazy" />
+			<img class="mobile-moon moon-blue" src={mobileMoonBlue} alt="" loading="lazy" />
+			<img class="mobile-moon moon-blue-rim" src={mobileMoonBlueRim} alt="" loading="lazy" />
+			<img class="mobile-moon moon-gold" src={mobileMoonGold} alt="" loading="lazy" />
+			<img class="mobile-moon moon-orange" src={mobileMoonOrange} alt="" loading="lazy" />
 		</div>
 
 		{#each planetSlots as slot, index (slot.name)}
@@ -114,11 +144,19 @@
 			<div
 				class="planet-card"
 				data-planet={slot.name}
+				style:--planet-x={slot.x}
+				style:--planet-y={slot.y}
+				style:--planet-diameter={slot.diameter}
 				class:featured={index === featuredIndex}
 				class:expanded={index === expandedIndex}
 			>
 				<div class="planet-art" aria-hidden="true">
-					<img bind:this={planetImages[index]} src={slot.image} alt="" />
+					<picture>
+						{#if slot.name === 'gold'}
+							<source media="(width < 48rem)" srcset={mobileGoldPlanet} />
+						{/if}
+						<img bind:this={planetImages[index]} src={slot.image} alt="" />
+					</picture>
 				</div>
 				<button
 					class="question"
@@ -132,7 +170,7 @@
 						<span class="label-open">Question →</span>
 						<span class="label-close">Close ×</span>
 					</span>
-					<span>{item.question}</span>
+					<span class="question-title">{item.question}</span>
 				</button>
 				<div class="answer" id={`faq-answer-${slot.name}`} inert={index !== expandedIndex}>
 					<div class="answer-clip">
@@ -143,7 +181,17 @@
 							aria-labelledby={`faq-question-${slot.name}`}
 							tabindex="0"
 						>
-							<p>{item.answer}</p>
+							<div class="answer-copy">
+								{#if 'checklist' in item}
+									<p>We recommend bringing</p>
+									<ul>
+										{#each item.checklist as entry (entry)}
+											<li>{entry}</li>
+										{/each}
+									</ul>
+								{/if}
+								<p>{item.answer}</p>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -249,8 +297,13 @@
 		inset: 67% auto auto 25%;
 	}
 
-	.mobile-planet-blue,
-	.mobile-planet-orange {
+	.faq-backdrop,
+	.desktop-orbit,
+	.desktop-constellation,
+	.mobile-constellation,
+	.mobile-orbit,
+	.mobile-moon,
+	.desktop-moon {
 		display: none;
 	}
 
@@ -270,10 +323,6 @@
 		inset: max(5%, calc(5.5rem - 4vw)) auto auto 0;
 		width: 50%;
 		aspect-ratio: 720 / 520;
-	}
-
-	.constellation-upper {
-		display: none;
 	}
 
 	.constellation-lines {
@@ -337,6 +386,24 @@
 	.chevron-bottom {
 		inset: auto 5% -4% auto;
 		transform: scaleX(-1) rotate(-18deg);
+	}
+
+	@media (width >= 60rem) {
+		section::before {
+			position: absolute;
+			inset: 0 0 auto;
+			z-index: -1;
+			block-size: clamp(8rem, 22vw, 19rem);
+			background: var(--schedule-faq-edge, transparent);
+			mask-image: linear-gradient(#000, transparent);
+			pointer-events: none;
+			content: '';
+		}
+
+		:global(#schedule.desktop-map) + section .chevron-top,
+		:global(#schedule.desktop-map) + section .star-top {
+			display: none;
+		}
 	}
 
 	.planet-card {
@@ -494,7 +561,7 @@
 		}
 	}
 
-	.answer p {
+	.answer-copy {
 		margin: 0.45rem 0 0;
 		font-size: clamp(0.875rem, 1.4vw, 1rem);
 		line-height: 1.3;
@@ -506,10 +573,20 @@
 			transform 200ms ease;
 	}
 
-	.expanded .answer p {
+	.expanded .answer-copy {
 		opacity: 1;
 		transform: translateY(0);
 		transition-delay: 90ms;
+	}
+
+	.answer-copy p {
+		margin: 0;
+	}
+
+	.answer-copy ul {
+		margin: 0.45em 0 0.65em;
+		padding-inline-start: 1.25em;
+		text-align: start;
 	}
 
 	.question-navigation {
@@ -527,74 +604,125 @@
 	}
 
 	@media (width < 48rem) {
+		section {
+			--mobile-faq-unit: min(calc(100vw / 402), calc(34rem / 402));
+			isolation: isolate;
+			min-height: calc(614 * var(--mobile-faq-unit));
+			padding-block: calc(67 * var(--mobile-faq-unit)) calc(232 * var(--mobile-faq-unit));
+			background: linear-gradient(90deg, #f9c22d, #95b2ab 50%, #0876f4);
+		}
+
+		section::before {
+			position: absolute;
+			inset: 0 0 auto;
+			z-index: -1;
+			height: calc(48 * var(--mobile-faq-unit));
+			background: var(--mobile-schedule-faq-edge, transparent);
+			mask-image: linear-gradient(#000, transparent);
+			pointer-events: none;
+			content: '';
+		}
+
+		.faq-backdrop {
+			position: absolute;
+			inset: 0;
+			z-index: -2;
+			display: block;
+			width: 100%;
+			height: calc(614 * var(--mobile-faq-unit));
+			pointer-events: none;
+		}
+
+		header {
+			width: calc(370 * var(--mobile-faq-unit));
+			padding-inline: 0;
+		}
+
+		h2 {
+			font-size: calc(28 * var(--mobile-faq-unit));
+			letter-spacing: -0.05em;
+			line-height: calc(32 * var(--mobile-faq-unit));
+		}
+
 		header p {
-			max-width: 26ch;
+			max-width: calc(264 * var(--mobile-faq-unit));
+			margin-top: calc(8 * var(--mobile-faq-unit));
+			font-family: var(--font-heading);
+			font-size: max(0.875rem, calc(16 * var(--mobile-faq-unit)));
+			font-weight: 700;
+			line-height: max(1.125rem, calc(20 * var(--mobile-faq-unit)));
 		}
 
 		.scene {
-			--orbit-stage: clamp(13rem, 53vw, 22rem);
+			--orbit-stage: calc(185 * var(--mobile-faq-unit));
 			grid-template-columns: minmax(0, 1fr);
 			grid-template-rows: auto;
 			width: min(100%, 34rem);
 			min-height: var(--orbit-stage);
-			margin-top: 0.25rem;
+			margin-top: 0;
 		}
 
 		.orbit-art {
 			height: var(--orbit-stage);
 		}
 
-		.orbit-track {
-			inset-inline: -7% auto;
-			width: 114%;
-		}
-
-		.small-planet-orange {
-			inset: 98% auto auto 13%;
-		}
-
+		.constellation-left,
+		.orbit-track,
 		.small-planet-blue {
-			inset: 74% auto auto 23%;
+			display: none;
 		}
 
-		.mobile-planet-blue,
-		.mobile-planet-orange {
+		.mobile-orbit,
+		.mobile-moon {
 			display: block;
-			width: clamp(1.75rem, 9vw, 3.5rem);
 		}
 
-		.mobile-planet-blue {
-			inset: 39% auto auto 27%;
+		.mobile-orbit {
+			inset: calc(128 * var(--mobile-faq-unit)) auto auto 50.66%;
+			width: 102.9%;
+			transform: translate(-50%, -50%) rotate(-6.15deg);
 		}
 
-		.mobile-planet-orange {
-			inset: 64% auto auto 49%;
+		.mobile-moon {
+			inset: calc(var(--moon-y) * var(--mobile-faq-unit)) auto auto
+				calc(var(--moon-x) * var(--mobile-faq-unit));
+			width: calc(var(--moon-width) * var(--mobile-faq-unit));
+			transform: translate(-50%, -50%);
+		}
+
+		.moon-blue {
+			--moon-x: 125;
+			--moon-y: 105;
+			--moon-width: 39.5;
+		}
+
+		.moon-blue-rim {
+			--moon-x: 106.5;
+			--moon-y: 160.5;
+			--moon-width: 42.6;
+		}
+
+		.moon-gold {
+			--moon-x: 29.5;
+			--moon-y: 160.5;
+			--moon-width: 23.1;
+		}
+
+		.moon-orange {
+			--moon-x: 224.3;
+			--moon-y: 154.3;
+			--moon-width: 44.2;
 		}
 
 		.section-art {
 			width: min(100%, 34rem);
 		}
 
-		.constellation-left {
-			inset-block-start: clamp(7.2rem, 25vw, 8.5rem);
-			width: 57%;
-		}
-
-		.constellation-upper {
+		.mobile-constellation {
+			inset: calc(211 * var(--mobile-faq-unit)) auto auto calc(33.7 * var(--mobile-faq-unit));
 			display: block;
-			inset: -0.3rem auto auto 43%;
-			width: 35%;
-			aspect-ratio: 220 / 100;
-		}
-
-		.star-upper-start {
-			inset: 20% auto auto 6.4%;
-			width: 9%;
-		}
-
-		.star-upper-end {
-			inset: 85% auto auto 91.4%;
-			width: 10%;
+			width: calc(379.5 * var(--mobile-faq-unit));
+			transform: translate(-50%, -50%) rotate(-18.5deg);
 		}
 
 		.star-top {
@@ -602,34 +730,40 @@
 		}
 
 		.outline-star {
-			inset: auto auto 12% 4%;
-			width: clamp(2.5rem, 14%, 4.5rem);
+			inset: auto auto calc(142 * var(--mobile-faq-unit)) calc(51.8 * var(--mobile-faq-unit));
+			width: calc(83.9 * var(--mobile-faq-unit));
+			transform: translate(-50%, 50%) rotate(-104.97deg);
 		}
 
 		.sprite-blue {
-			inset: clamp(9.5rem, 34vw, 11rem) auto auto 10%;
+			inset: calc(127 * var(--mobile-faq-unit)) auto auto calc(61 * var(--mobile-faq-unit));
+			width: calc(41 * var(--mobile-faq-unit));
+			transform: translate(-50%, -50%);
 		}
 
 		.sprite-blue-gold {
-			inset: auto 13% 5% auto;
-			width: clamp(3rem, 13%, 5.5rem);
+			inset: auto auto calc(93 * var(--mobile-faq-unit)) calc(301 * var(--mobile-faq-unit));
+			width: calc(59 * var(--mobile-faq-unit));
+			transform: translate(-50%, 50%);
 		}
 
 		.sprite-crescent {
+			inset: calc(30 * var(--mobile-faq-unit)) auto auto calc(29.5 * var(--mobile-faq-unit));
 			display: block;
-			inset: 4% auto auto 4%;
-			width: clamp(1.8rem, 8%, 3rem);
-			transform: rotate(-30deg);
+			width: calc(35.4 * var(--mobile-faq-unit));
+			transform: translate(-50%, -50%) rotate(148.93deg);
 		}
 
 		.sprite-corner {
-			inset: auto auto -6% 4%;
-			width: clamp(5.5rem, 29%, 9rem);
+			inset: auto auto calc(58 * var(--mobile-faq-unit)) calc(74.7 * var(--mobile-faq-unit));
+			width: calc(144.9 * var(--mobile-faq-unit));
+			transform: translate(-50%, 50%) rotate(18.14deg);
 		}
 
 		.chevron-top {
-			inset: clamp(7.1rem, 27vw, 8.4rem) 2.5% auto auto;
-			width: clamp(2.6rem, 13%, 5rem);
+			inset: calc(126.4 * var(--mobile-faq-unit)) auto auto calc(365.1 * var(--mobile-faq-unit));
+			width: calc(47.4 * var(--mobile-faq-unit));
+			transform: translate(-50%, -50%) rotate(-17.8deg);
 		}
 
 		.chevron-bottom {
@@ -637,14 +771,14 @@
 		}
 
 		.planet-card {
-			--planet-size: clamp(8.75rem, 33vw, 13rem);
-			--featured-planet-offset: clamp(0.75rem, calc(10vw - 1.5rem), 3rem);
+			--planet-size: calc(127.7 * var(--mobile-faq-unit));
+			--featured-planet-offset: calc(21 * var(--mobile-faq-unit));
 			display: none;
 			align-content: start;
 			justify-items: end;
 			width: 100%;
 			min-height: var(--orbit-stage);
-			padding: 0 5% 0.5rem;
+			padding: 0 calc(23.2 * var(--mobile-faq-unit)) 0.5rem;
 		}
 
 		.planet-card.featured {
@@ -653,21 +787,33 @@
 		}
 
 		.planet-art {
-			inset: var(--featured-planet-offset) 5% auto auto;
-			transform: scale(0.93);
+			inset: var(--featured-planet-offset) calc(23.2 * var(--mobile-faq-unit)) auto auto;
+			transform: scale(1);
 		}
 
 		.expanded .planet-art {
-			transform: scale(1);
+			transform: scale(calc(1 / 0.93));
 		}
 
 		.question {
 			inset-block-start: var(--featured-planet-offset);
 			align-content: center;
+			gap: calc(4 * var(--mobile-faq-unit));
 			width: var(--planet-size);
 			min-height: var(--planet-size);
-			padding-inline: calc(var(--planet-size) * 0.17);
+			padding-inline: calc(14 * var(--mobile-faq-unit));
 			border-radius: 50%;
+			font-size: max(0.875rem, calc(16 * var(--mobile-faq-unit)));
+			letter-spacing: -0.05em;
+		}
+
+		.question-label {
+			padding: calc(3.4 * var(--mobile-faq-unit)) calc(5.2 * var(--mobile-faq-unit));
+			border-radius: calc(2.3 * var(--mobile-faq-unit));
+			background: #f9bd03;
+			font-size: inherit;
+			letter-spacing: normal;
+			white-space: nowrap;
 		}
 
 		.question:focus-visible {
@@ -679,7 +825,7 @@
 			width: min(100%, 34ch);
 		}
 
-		.answer p {
+		.answer-copy {
 			margin-top: max(0.75rem, calc(var(--orbit-stage) - var(--planet-size)));
 			padding: 0.75rem 1rem;
 			border-radius: 0.65rem;
@@ -692,7 +838,7 @@
 			display: flex;
 			justify-content: center;
 			gap: 0.5rem;
-			margin-top: 0.25rem;
+			margin-top: 0;
 		}
 
 		.question-navigation button {
@@ -722,12 +868,203 @@
 		}
 	}
 
+	@media (width >= 60rem) {
+		section {
+			--faq-unit: min(calc(100vw / 1512), 1px);
+			isolation: isolate;
+			padding-block: 0;
+			background: var(--color-indigo);
+		}
+
+		.faq-backdrop {
+			position: absolute;
+			inset: 0;
+			z-index: -2;
+			display: block;
+			width: 100%;
+			height: 100%;
+			pointer-events: none;
+		}
+
+		header {
+			position: absolute;
+			inset: calc(21 * var(--faq-unit)) 0 auto;
+		}
+
+		h2 {
+			font-size: calc(42 * var(--faq-unit));
+			letter-spacing: -0.05em;
+		}
+
+		header p {
+			max-width: calc(390 * var(--faq-unit));
+			margin-top: calc(12 * var(--faq-unit));
+			font-family: var(--font-heading);
+			font-size: max(1rem, calc(24 * var(--faq-unit)));
+			font-weight: 700;
+			line-height: 1.24;
+		}
+
+		.scene {
+			display: block;
+			width: min(100%, 1512px);
+			min-height: 0;
+			aspect-ratio: 1512 / 982;
+			margin: 0 auto;
+		}
+
+		.section-art {
+			width: min(100%, 1512px);
+		}
+
+		.constellation-left,
+		.orbit-track,
+		.small-planet-blue {
+			display: none;
+		}
+
+		.desktop-constellation,
+		.desktop-orbit,
+		.desktop-moon {
+			display: block;
+		}
+
+		.desktop-constellation {
+			inset: 37.4% auto auto 7.4%;
+			width: 87.6%;
+			transform: translate(-50%, -50%) rotate(-18.5deg);
+		}
+
+		.desktop-orbit {
+			inset: 54.2% auto auto 50%;
+			width: 95.5%;
+			transform: translate(-50%, -50%) rotate(-6.15deg);
+		}
+
+		.desktop-moon {
+			transform: translate(-50%, -50%);
+		}
+
+		.desktop-moon-orange {
+			inset: 65% auto auto 7.4%;
+			width: 6.2%;
+		}
+
+		.desktop-moon-blue {
+			inset: 65.9% auto auto 30.6%;
+			width: 9.1%;
+		}
+
+		.sprite-blue {
+			inset: 11.5% auto auto 16%;
+			width: 6%;
+		}
+
+		.sprite-blue-gold {
+			inset: 77.7% auto auto 80%;
+			width: 6%;
+		}
+
+		.outline-star {
+			inset: 80% auto auto 4.3%;
+			width: 6.7%;
+		}
+
+		.sprite-corner {
+			inset: 91% auto auto 5.3%;
+			width: 11.6%;
+		}
+
+		.chevron-bottom {
+			inset: 90% 3.5% auto auto;
+		}
+
+		.planet-card[data-planet] {
+			--planet-size: calc(var(--planet-diameter) * var(--faq-unit));
+			position: absolute;
+			inset: calc(var(--planet-y) * var(--faq-unit)) auto auto
+				calc(var(--planet-x) * var(--faq-unit));
+			width: var(--planet-size);
+			min-height: 0;
+			aspect-ratio: 1;
+			padding: 0;
+			transform: translate(-50%, -50%);
+		}
+
+		.planet-art {
+			transform: translate(-50%, -50%);
+		}
+
+		.expanded .planet-art {
+			transform: translate(-50%, -50%) scale(calc(1 / 0.72));
+		}
+
+		.question {
+			position: absolute;
+			inset: 0;
+			align-content: center;
+			gap: calc(16 * var(--faq-unit));
+			width: auto;
+			padding-inline: 14%;
+			border-radius: 50%;
+			font-size: max(1rem, calc(30 * var(--faq-unit)));
+			letter-spacing: -0.045em;
+		}
+
+		.question-title {
+			max-width: calc(202 * var(--faq-unit));
+			text-wrap: balance;
+		}
+
+		.question-label {
+			padding: calc(12 * var(--faq-unit)) calc(18 * var(--faq-unit));
+			border-radius: calc(8 * var(--faq-unit));
+			background: var(--color-amber);
+			letter-spacing: normal;
+		}
+
+		.expanded .question {
+			inset: -17%;
+			align-content: start;
+			padding-block-start: 15%;
+		}
+
+		.expanded .question-title {
+			position: absolute;
+			opacity: 0;
+		}
+
+		.expanded .question-label {
+			padding: 0.2em 0.45em;
+			background: transparent;
+			font-size: 0.55em;
+		}
+
+		.answer {
+			position: absolute;
+			inset: 50% auto auto 50%;
+			width: 84%;
+			text-align: start;
+			transform: translate(-50%, -50%);
+		}
+
+		.answer-content {
+			max-height: calc(var(--planet-size) * 0.66);
+			scrollbar-gutter: auto;
+		}
+
+		.answer-copy {
+			margin: 0;
+			font-size: max(0.875rem, calc(16 * var(--faq-unit)));
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.planet-art,
 		.question-label span,
 		.answer,
 		.expanded .answer,
-		.answer p {
+		.answer-copy {
 			transition: none;
 		}
 	}
