@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { event } from '#lib/event.ts';
 	import AboutSection from '#lib/components/AboutSection.svelte';
+	import { event } from '#lib/event.ts';
+	import Navigation from '#lib/components/sections/Navigation.svelte';
+	import Hero from '#lib/components/sections/Hero.svelte';
+	import PlanetFaq from '#lib/components/PlanetFaq.svelte';
 </script>
 
 <svelte:head>
@@ -8,51 +11,17 @@
 	<meta name="description" content="JourneyHacks 2027, a hackathon by SFU Surge." />
 </svelte:head>
 
-<main>
-	<header>
-		<p>{event.organizer}</p>
-		<h1>{event.name}</h1>
-		{#if event.applicationLinks.hacker || event.applicationLinks.mentor}
-			<div class="application-links">
-				{#if event.applicationLinks.hacker}
-					<a href={event.applicationLinks.hacker} rel="external">Hacker application</a>
-				{/if}
-				{#if event.applicationLinks.mentor}
-					<a href={event.applicationLinks.mentor} rel="external">Mentor application</a>
-				{/if}
-			</div>
-		{/if}
-	</header>
-	<AboutSection />
-</main>
+<div class="page">
+	<Navigation />
+	<main>
+		<Hero />
+		<AboutSection />
+		<PlanetFaq />
+	</main>
+</div>
 
 <style>
-	header {
-		display: grid;
-		align-content: center;
-		justify-items: start;
-		min-height: 100svh;
-		width: min(100% - 3rem, 70rem);
-		margin-inline: auto;
-		padding-block: 3rem;
-	}
-
-	p {
-		margin: 0 0 0.5rem;
-		color: var(--color-gold);
-	}
-
-	h1 {
-		margin: 0;
-		font-family: var(--font-heading);
-		font-size: clamp(2.5rem, 8vw, 6rem);
-		line-height: 1.05;
-	}
-
-	.application-links {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
-		margin-top: 1.5rem;
+	.page {
+		overflow-x: clip;
 	}
 </style>
