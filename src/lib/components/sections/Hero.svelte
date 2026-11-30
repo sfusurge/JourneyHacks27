@@ -21,17 +21,17 @@
 		const motion = gsap.matchMedia();
 		motion.add(
 			{
-				isDesktop: '(min-width: 768px)',
+				compactLayout: '(width < 48rem), (width < 64rem) and (orientation: portrait)',
 				allowMotion: '(prefers-reduced-motion: no-preference)'
 			},
 			(context) => {
-				const { isDesktop, allowMotion } = context.conditions!;
+				const { compactLayout, allowMotion } = context.conditions!;
 
 				if (!allowMotion) {
 					return;
 				}
 
-				const range = isDesktop ? { x: 6, y: 10 } : { x: 2, y: 4 };
+				const range = compactLayout ? { x: 2, y: 4 } : { x: 6, y: 10 };
 
 				// Sliding in from the sides
 				gsap.from('.group-left', {
@@ -113,11 +113,17 @@
 		padding-top: 33.7svh;
 		text-align: center;
 		color: var(--color-white);
+		background: color-mix(in srgb, var(--color-blue), var(--color-space) 10%);
 	}
 
 	.copy {
 		position: relative;
 		z-index: 5;
+	}
+
+	.copy h1,
+	.line {
+		margin: 0;
 	}
 
 	.line {
@@ -230,7 +236,7 @@
 	}
 
 	/* ---------- Mobile and Tablet (portrait) ---------- */
-	@media (max-width: 767.98px), (max-width: 1023.98px) and (orientation: portrait) {
+	@media (width < 48rem), (width < 64rem) and (orientation: portrait) {
 		.hero {
 			height: 130vw;
 			padding-top: 58.7vw;
@@ -320,6 +326,12 @@
 			top: 89.5vw;
 			width: 22.2vw;
 			rotate: 12deg;
+		}
+	}
+
+	@media (width <= 380px) {
+		.crescent {
+			top: 86vw;
 		}
 	}
 </style>

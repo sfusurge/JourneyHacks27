@@ -2,26 +2,66 @@
 	import Button from '#lib/components/generic/Button.svelte';
 </script>
 
-<nav
-	class="absolute top-0 right-0 left-0 z-50 flex items-center justify-between gap-4 px-9 pt-9 md:px-10 md:pt-10"
->
-	<Button highlight>
-		Apply<span aria-hidden="true">→</span>
+<nav aria-label="Main">
+	<!-- TODO: Link Apply, About, and Schedule when their destinations are ready. -->
+	<Button highlight disabled>
+		Apply<span class="apply-arrow" aria-hidden="true">→</span>
 	</Button>
-	<!--
-	<Button href="#apply" highlight>
-		Apply<span aria-hidden="true">→</span>
-	</Button>
-	-->
 
-	<div class="-mr-2.75 ml-auto flex items-center md:-mr-0.5 md:gap-10">
-		<Button>About</Button>
-		<Button>Schedule</Button>
-		<Button>FAQs</Button>
-		<!--
-		<Button href="#about">About</Button>
-		<Button	Button href="#schedule">Schedule</Button>
-		<Button href="#faq">FAQs</Button>
-		-->
+	<div class="section-links">
+		<Button disabled>About</Button>
+		<Button disabled>Schedule</Button>
+		<Button fragment="faq">FAQs</Button>
 	</div>
 </nav>
+
+<style>
+	nav {
+		--button-accent: #f9bd03;
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 50;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 2.25rem 2.25rem 0;
+	}
+
+	.section-links {
+		display: flex;
+		align-items: center;
+		margin-inline: auto -0.6875rem;
+	}
+
+	.apply-arrow {
+		inline-size: 12px;
+		font-size: 0.8em;
+	}
+
+	@media (width >= 48rem) {
+		nav {
+			padding: 2.5rem 2.5rem 0;
+		}
+
+		.section-links {
+			gap: 2.5rem;
+			margin-inline-end: -0.125rem;
+		}
+
+		.apply-arrow {
+			inline-size: 15px;
+		}
+	}
+
+	@media (width <= 380px) {
+		nav {
+			gap: 0.5rem;
+			padding-inline: 1rem;
+		}
+
+		.section-links {
+			margin-inline-end: 0;
+		}
+	}
+</style>

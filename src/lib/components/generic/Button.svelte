@@ -5,18 +5,19 @@
 		children?: Snippet;
 		onclick?: (e: MouseEvent) => void;
 		highlight?: boolean;
-		href?: string;
+		disabled?: boolean;
+		fragment?: string;
 	}
 
-	const { children, onclick, highlight = false, href }: Props = $props();
+	const { children, onclick, highlight = false, disabled = false, fragment }: Props = $props();
 </script>
 
-{#if href}
-	<a class="button" class:highlight {href} {onclick}>
+{#if fragment && !disabled}
+	<a class="button" class:highlight href={`#${fragment}`} {onclick}>
 		{@render children?.()}
 	</a>
 {:else}
-	<button class="button" class:highlight {onclick}>
+	<button class="button" class:highlight type="button" {disabled} {onclick}>
 		{@render children?.()}
 	</button>
 {/if}
@@ -35,7 +36,11 @@
 		font-size: 24px;
 		line-height: 1.25;
 		white-space: nowrap;
+		border: 0;
 		border-radius: 8px;
+		background: transparent;
+		text-decoration: none;
+		cursor: pointer;
 
 		outline: 2px solid transparent;
 		outline-offset: -2px;
@@ -53,30 +58,40 @@
 		color: var(--color-white);
 	}
 
-	.button:hover {
+	.button:disabled {
+		cursor: default;
+	}
+
+	.button:not(:disabled):hover {
 		outline-color: var(--color-white);
 	}
-	.button:active {
+	.button:not(:disabled):active {
 		filter: brightness(0.9);
 	}
 
 	.highlight {
 		padding: 12px 18px;
 		border-radius: 8px;
-		color: var(--color-indigo); /* #12116f */
-		background-color: var(--color-amber); /* #f9bd03 */
+		color: var(--color-indigo);
+		background-color: var(--button-accent, var(--color-amber));
 	}
 
-	.highlight:hover {
+	.highlight:not(:disabled):hover {
 		padding: 15px 25px;
 		margin: -3px -7px;
 		border-radius: 10px;
 		outline-color: transparent;
-		color: var(--color-amber);
+		color: var(--button-accent, var(--color-amber));
 		background-color: var(--color-indigo);
 	}
 
-	@media (max-width: 767.98px) {
+	.button:not(:disabled):focus-visible {
+		outline: 2px solid var(--color-starlight);
+		outline-offset: 3px;
+		box-shadow: 0 0 0 7px var(--color-indigo);
+	}
+
+	@media (width < 48rem) {
 		.button {
 			gap: 6.5px;
 			padding: 10px 11px;
@@ -88,7 +103,7 @@
 			padding: 9.7px 14.6px;
 		}
 
-		.highlight:hover {
+		.highlight:not(:disabled):hover {
 			padding: 11.7px 20.6px;
 			margin: -2px -6px;
 		}
@@ -105,7 +120,7 @@
 			padding: 8px 12px;
 		}
 
-		.highlight:hover {
+		.highlight:not(:disabled):hover {
 			padding: 10px 16px;
 			margin: -2px -4px;
 		}
