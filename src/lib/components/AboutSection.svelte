@@ -1,36 +1,24 @@
 <script lang="ts">
+	import desktopAtmosphere from '#lib/assets/space/clouds/about-desktop-atmosphere.webp';
+	import mobileAtmosphere from '#lib/assets/space/clouds/about-mobile-atmosphere.webp';
+	import { onMount } from 'svelte';
+	import { gsap } from 'gsap';
+	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { figmaEventDraft } from '#lib/event.ts';
 	import largeComet from '#lib/assets/space/comets/about-large-comet.webp';
 	import smallComet from '#lib/assets/space/comets/about-small-comet.webp';
 	import cometStreak from '#lib/assets/space/comets/about-comet-streak.webp';
-	import creamCloud from '#lib/assets/space/clouds/about-cream-cloud.svg';
 	import amberCloud from '#lib/assets/space/clouds/about-amber-cloud.webp';
-	import mobileCreamCloud from '#lib/assets/space/clouds/about-mobile-cream-cloud.webp';
 	import whiteStar from '#lib/assets/space/stars/about-white-star.webp';
 	import paleGoldStar from '#lib/assets/space/stars/about-pale-gold-star.webp';
 	import amberStar from '#lib/assets/space/stars/about-amber-star.webp';
-	import spaceBackground from '#lib/assets/space/clouds/about-space-background.svg';
-	import blueCloud from '#lib/assets/space/clouds/about-blue-cloud.svg';
-	import indigoCloud from '#lib/assets/space/clouds/about-indigo-cloud.svg';
-	import deepBlueCloud from '#lib/assets/space/clouds/about-deep-blue-cloud.svg';
-	import lowerBlueCloud from '#lib/assets/space/clouds/about-lower-blue-cloud.svg';
-	import leftBlueCloud from '#lib/assets/space/clouds/about-left-blue-cloud.svg';
-	import desktopConstellation from '#lib/assets/space/constellations/about-desktop-constellation.webp';
-	import blueSprite from '#lib/assets/sprites/about-blue-sprite.webp';
 	import mobileLargeComet from '#lib/assets/space/comets/about-mobile-large-comet.webp';
 	import mobileCometStreak from '#lib/assets/space/comets/about-mobile-comet-streak.webp';
 	import mobileAmberCloud from '#lib/assets/space/clouds/about-mobile-amber-cloud.webp';
-	import mobileBlueCloud from '#lib/assets/space/clouds/about-mobile-blue-cloud.webp';
-	import mobileUpperIndigoCloud from '#lib/assets/space/clouds/about-mobile-upper-indigo-cloud.svg';
-	import mobileLeftCloud from '#lib/assets/space/clouds/about-mobile-left-cloud.webp';
-	import mobileLowerIndigoCloud from '#lib/assets/space/clouds/about-mobile-lower-indigo-cloud.svg';
-	import mobileConstellation from '#lib/assets/space/constellations/about-mobile-constellation.webp';
-	import mobileBlueSprite from '#lib/assets/sprites/about-mobile-blue-sprite.webp';
 	import leftBrow from '#lib/assets/space/comets/about-left-brow.webp';
 	import rightBrow from '#lib/assets/space/comets/about-right-brow.webp';
 
-	// TODO(#2): Confirm Figma scroll choreography, then add scoped GSAP/ScrollTrigger
-	// motion for the separate artwork layers with cleanup and a static reduced-motion fallback.
+	// TODO(#2): Confirm the final parallax distances with the designer.
 	type Artwork = {
 		id: string;
 		src: string;
@@ -42,105 +30,94 @@
 		transform?: string;
 	};
 
-	// SVG bounds include blur padding; their matrices preserve Figma's off-canvas placement.
+	let section: HTMLElement;
+	const cometLayers = new Set([
+		largeComet,
+		smallComet,
+		cometStreak,
+		mobileLargeComet,
+		mobileCometStreak,
+		leftBrow,
+		rightBrow
+	]);
+	const starLayers = new Set([whiteStar, paleGoldStar, amberStar]);
+	const cloudLayers = new Set([amberCloud, mobileAmberCloud]);
+
+	function motionGroup(src: string) {
+		if (cometLayers.has(src)) return 'comet';
+		if (starLayers.has(src)) return 'star';
+		if (cloudLayers.has(src)) return 'cloud';
+		return undefined;
+	}
+
+	onMount(() => {
+		gsap.registerPlugin(ScrollTrigger);
+		const media = gsap.matchMedia(section);
+		media.add(
+			{
+				desktop: '(min-width: 768px)',
+				mobile: '(max-width: 767px)',
+				motion: '(prefers-reduced-motion: no-preference)'
+			},
+			({ conditions }) => {
+				if (!conditions?.motion) return;
+				const desktop = conditions.desktop;
+				const artwork = section.querySelector(desktop ? '.desktop' : '.mobile');
+				if (!artwork) return;
+				// Re-evaluate travel on refresh so tablet widths and landscape heights stay bounded.
+				const distance = () =>
+					Math.min(1.2, section.clientWidth / (desktop ? 1512 : 402), window.innerHeight / 600);
+				const artworkDistance = () => distance() * 1.35;
+				const timeline = gsap.timeline({
+					id: 'about-parallax',
+					defaults: { ease: 'none', duration: 1, force3D: false },
+					scrollTrigger: {
+						id: 'about-parallax',
+						trigger: section,
+						start: 'clamp(top 80%)',
+						end: 'clamp(bottom 35%)',
+						scrub: true,
+						invalidateOnRefresh: true
+					}
+				});
+				// Keep placement matrices on the wrappers; only move the small raster children.
+				for (const [group, x, y] of [
+					['comet', desktop ? 96 : 48, desktop ? 240 : 120],
+					['star', 0, desktop ? -120 : -48],
+					['cloud', 0, desktop ? 56 : 28]
+				] as const) {
+					const targets = artwork.querySelectorAll(`[data-motion="${group}"]`);
+					// Mobile starts at the Figma pose; comets travel upward to stay clear of the copy.
+					const entryOffset = desktop ? (group === 'comet' ? -0.8 : -0.5) : 0;
+					const exitOffset = desktop ? (group === 'comet' ? 0.2 : 0.5) : group === 'comet' ? -1 : 1;
+					timeline.fromTo(
+						targets,
+						// Full-bleed trails must keep covering the left edge throughout their travel.
+						{
+							x: () => (desktop ? -x * artworkDistance() : 0),
+							y: () => y * artworkDistance() * entryOffset
+						},
+						{
+							x: () => (desktop ? 0 : -x * artworkDistance()),
+							y: () => y * artworkDistance() * exitOffset
+						},
+						0
+					);
+				}
+				const copyTravel = desktop ? 16 : 8;
+				timeline.fromTo(
+					section.querySelector('.copy'),
+					{ y: () => (desktop ? (copyTravel * distance()) / 2 : 0) },
+					{ y: () => (-copyTravel * distance()) / (desktop ? 2 : 1) },
+					0
+				);
+			}
+		);
+		return () => media.revert();
+	});
+
+	// Motion artwork retains its original Figma coordinates above the flattened atmosphere.
 	const desktopArtwork: Artwork[] = [
-		{
-			id: '462:442-0',
-			src: spaceBackground,
-			x: 2762.8507,
-			y: 2591.9395,
-			size: 4050.23,
-			width: 4050.23,
-			height: 3253.15,
-			transform:
-				'matrix(-0.5447329878807068, -0.838609516620636, -0.838609516620636, 0.5447329878807068, 0, 0)'
-		},
-		{
-			id: '462:443-1',
-			src: blueCloud,
-			x: 1884.2668,
-			y: -582.5245,
-			size: 1664.71,
-			width: 1664.71,
-			height: 1563.24,
-			transform:
-				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
-		},
-		{
-			id: '462:443-2',
-			src: blueCloud,
-			x: 1884.2668,
-			y: -582.5245,
-			size: 1664.71,
-			width: 1664.71,
-			height: 1563.24,
-			transform:
-				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
-		},
-		{
-			id: '462:445-3',
-			src: indigoCloud,
-			x: 1774.2539,
-			y: -617.1564,
-			size: 1858.6,
-			width: 1858.6,
-			height: 2275.02,
-			transform:
-				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
-		},
-		{
-			id: '462:446-4',
-			src: deepBlueCloud,
-			x: 3024.6391,
-			y: 685.1556,
-			size: 2175.86,
-			width: 2175.86,
-			height: 2275.02,
-			transform:
-				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
-		},
-		{
-			id: '462:447-5',
-			src: lowerBlueCloud,
-			x: 3051.6391,
-			y: 1192.6184,
-			size: 2175.86,
-			width: 2175.86,
-			height: 2275.02,
-			transform:
-				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
-		},
-		{
-			id: '462:453-6',
-			src: leftBlueCloud,
-			x: 1679.8665,
-			y: 722.2539,
-			size: 1649.78,
-			width: 1649.78,
-			height: 1657.49,
-			transform:
-				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
-		},
-		{
-			id: '462:455-7',
-			src: desktopConstellation,
-			x: 0,
-			y: 114.8,
-			size: 1512,
-			width: 1512,
-			height: 2711
-		},
-		{
-			id: '462:488-8',
-			src: creamCloud,
-			x: 189.3711,
-			y: 58.8731,
-			size: 1337.0,
-			width: 1337.0,
-			height: 1753.42,
-			transform:
-				'matrix(0.4258325695991516, 0.9048019647598267, -0.9048019647598267, 0.4258325695991516, 0, 0)'
-		},
 		{
 			id: '462:489-9',
 			src: amberCloud,
@@ -186,15 +163,7 @@
 			width: 561,
 			height: 351
 		},
-		{
-			id: '462:512-14',
-			src: blueSprite,
-			x: 1235,
-			y: 1076,
-			size: 180,
-			width: 180,
-			height: 179
-		},
+
 		{
 			id: '462:520-15',
 			src: whiteStar,
@@ -243,44 +212,6 @@
 	];
 
 	const mobileArtwork: Artwork[] = [
-		{
-			id: '465:513-0',
-			src: mobileBlueCloud,
-			x: 0,
-			y: -29.03,
-			size: 402,
-			width: 402,
-			height: 1148
-		},
-		{
-			id: '462:3279-1',
-			src: mobileConstellation,
-			x: 0,
-			y: 146,
-			size: 402,
-			width: 402,
-			height: 319
-		},
-		{
-			id: '465:516-2',
-			src: mobileUpperIndigoCloud,
-			x: 776.8021,
-			y: 765.9025,
-			size: 1261.83,
-			width: 1261.83,
-			height: 1319.34,
-			transform:
-				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
-		},
-		{
-			id: '462:3293-3',
-			src: mobileCreamCloud,
-			x: 0,
-			y: 130.89,
-			size: 257,
-			width: 257,
-			height: 380
-		},
 		{
 			id: '462:3294-4',
 			src: mobileAmberCloud,
@@ -344,24 +275,7 @@
 			width: 87,
 			height: 86
 		},
-		{
-			id: '465:517-11',
-			src: mobileLeftCloud,
-			x: 0,
-			y: 355.4,
-			size: 122,
-			width: 122,
-			height: 582
-		},
-		{
-			id: '462:3317-12',
-			src: mobileBlueSprite,
-			x: 319,
-			y: 522,
-			size: 55,
-			width: 55,
-			height: 55
-		},
+
 		{
 			id: '462:522-13',
 			src: amberStar,
@@ -370,30 +284,29 @@
 			size: 28.8213,
 			width: 95,
 			height: 95
-		},
-		{
-			id: '465:514-14',
-			src: mobileLowerIndigoCloud,
-			x: 1223.8021,
-			y: 1013.9025,
-			size: 1261.83,
-			width: 1261.83,
-			height: 1319.34,
-			transform:
-				'matrix(-0.5754609704017639, 0.8178292512893677, -0.8178292512893677, -0.5754609704017639, 0, 0)'
 		}
 	];
 </script>
 
-<section id="about" aria-labelledby="about-heading">
+<section bind:this={section} id="about" aria-labelledby="about-heading">
 	{#each [{ name: 'desktop', artwork: desktopArtwork }, { name: 'mobile', artwork: mobileArtwork }] as scene (scene.name)}
 		<div class="artwork {scene.name}" aria-hidden="true">
+			<img
+				class="atmosphere"
+				src={scene.name === 'desktop' ? desktopAtmosphere : mobileAtmosphere}
+				width={scene.name === 'desktop' ? 1512 : 402}
+				height={scene.name === 'desktop' ? 2816 : 1015}
+				alt=""
+				loading="lazy"
+				decoding="async"
+			/>
 			{#each scene.artwork as layer (layer.id)}
 				<div
 					class="layer"
 					style={`--x: ${layer.x}; --y: ${layer.y}; --size: ${layer.size}; transform: ${layer.transform ?? 'none'}`}
 				>
 					<img
+						data-motion={motionGroup(layer.src)}
 						src={layer.src}
 						width={Math.round(layer.width)}
 						height={Math.round(layer.height)}
@@ -432,6 +345,14 @@
 
 	.mobile {
 		display: none;
+	}
+
+	.atmosphere {
+		position: absolute;
+		top: -100cqw;
+		left: 0;
+		width: 100%;
+		height: auto;
 	}
 
 	.layer {
@@ -473,6 +394,7 @@
 	@media (max-width: 767px) {
 		section {
 			--design-width: 402;
+			margin-block-start: calc(-1 * var(--intro-section-overlap, 0px));
 			min-height: 152.49vw;
 			padding-block: 102.239vw 16vw;
 		}
