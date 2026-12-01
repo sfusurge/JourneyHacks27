@@ -31,6 +31,8 @@
 	import mobileRibbon from '#lib/assets/sprites/faq-mobile-ribbon.svg';
 	import orangeChevron from '#lib/assets/sprites/orange-white-chevron-sprite.svg';
 	import mobileChevron from '#lib/assets/sprites/faq-mobile-chevron.svg';
+	import orangeZigzag from '#lib/assets/sprites/orange-white-zigzag-sprite.svg';
+	import mobileZigzag from '#lib/assets/sprites/zigzag-mobile.webp';
 	import { faqItems } from '#lib/faq.ts';
 
 	const planetSlots = [
@@ -115,6 +117,10 @@
 			<img class="chevron-top" src={orangeChevron} alt="" />
 		</picture>
 		<img class="chevron-bottom" src={orangeChevron} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileZigzag} />
+			<img class="zigzag-bottom" src={orangeZigzag} alt="" />
+		</picture>
 	</div>
 
 	<header>
@@ -213,17 +219,7 @@
 <style>
 	section {
 		position: relative;
-		overflow: hidden;
 		padding-block: clamp(3rem, 7vw, 6rem) clamp(3rem, 6vw, 5rem);
-		background:
-			radial-gradient(
-				ellipse at 4% 108%,
-				var(--color-amber) 8%,
-				var(--color-gold) 17%,
-				transparent 53%
-			),
-			radial-gradient(ellipse at 96% 0%, var(--color-indigo) 15%, transparent 74%),
-			var(--color-blue);
 	}
 
 	header {
@@ -374,8 +370,7 @@
 		width: clamp(5.5rem, 11%, 10rem);
 	}
 
-	.chevron-top,
-	.chevron-bottom {
+	.chevron-top {
 		width: clamp(4.25rem, 9%, 8.2rem);
 	}
 
@@ -384,8 +379,12 @@
 	}
 
 	.chevron-bottom {
-		inset: auto 5% -4% auto;
-		transform: scaleX(-1) rotate(-18deg);
+		display: none;
+	}
+
+	.zigzag-bottom {
+		inset: auto 5% -8% auto;
+		width: clamp(4.25rem, 9%, 8.2rem);
 	}
 
 	@media (width >= 60rem) {
@@ -400,9 +399,9 @@
 			content: '';
 		}
 
-		:global(#schedule.desktop-map) + section .chevron-top,
-		:global(#schedule.desktop-map) + section .star-top {
-			display: none;
+		.chevron-top,
+		.star-top {
+			display: var(--faq-top-art-display, block);
 		}
 	}
 
@@ -421,7 +420,19 @@
 		text-align: center;
 	}
 
+	@media (48rem <= width < 60rem) {
+		.outline-star,
+		.sprite-corner,
+		.sprite-blue-gold {
+			translate: 0 calc(clamp(2rem, 5vw, 4rem) + 1rem);
+		}
+	}
+
 	@media (width >= 48rem) {
+		.zigzag-bottom {
+			translate: 0 calc(clamp(2rem, 5vw, 4rem) + 1rem);
+		}
+
 		.planet-card[data-planet='gold'] {
 			grid-area: 3 / 3 / 9 / 4;
 			inset-inline-start: -14%;
@@ -609,7 +620,6 @@
 			isolation: isolate;
 			min-height: calc(614 * var(--mobile-faq-unit));
 			padding-block: calc(67 * var(--mobile-faq-unit)) calc(232 * var(--mobile-faq-unit));
-			background: linear-gradient(90deg, #f9c22d, #95b2ab 50%, #0876f4);
 		}
 
 		section::before {
@@ -630,6 +640,8 @@
 			display: block;
 			width: 100%;
 			height: calc(614 * var(--mobile-faq-unit));
+			background: linear-gradient(90deg, #f9c22d, #95b2ab 50%, #0876f4);
+			mask-image: linear-gradient(#000 85%, transparent);
 			pointer-events: none;
 		}
 
@@ -766,8 +778,9 @@
 			transform: translate(-50%, -50%) rotate(-17.8deg);
 		}
 
-		.chevron-bottom {
-			display: none;
+		.zigzag-bottom {
+			inset: auto 6% calc(-1 * clamp(15rem, 70vw, 21.5rem)) auto;
+			width: clamp(4.5rem, 23.7%, 7.5rem);
 		}
 
 		.planet-card {
@@ -873,7 +886,6 @@
 			--faq-unit: min(calc(100vw / 1512), 1px);
 			isolation: isolate;
 			padding-block: 0;
-			background: var(--color-indigo);
 		}
 
 		.faq-backdrop {
@@ -883,6 +895,8 @@
 			display: block;
 			width: 100%;
 			height: 100%;
+			background: var(--color-indigo);
+			mask-image: linear-gradient(#000 85%, transparent);
 			pointer-events: none;
 		}
 
@@ -977,6 +991,9 @@
 
 		.chevron-bottom {
 			inset: 90% 3.5% auto auto;
+			display: block;
+			width: clamp(4.25rem, 9%, 8.2rem);
+			transform: scaleX(-1) rotate(-18deg);
 		}
 
 		.planet-card[data-planet] {
