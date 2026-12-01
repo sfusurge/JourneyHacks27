@@ -29,6 +29,8 @@
 	import leftBrow from '#lib/assets/space/comets/about-left-brow.webp';
 	import rightBrow from '#lib/assets/space/comets/about-right-brow.webp';
 
+	// TODO(#2): Confirm Figma scroll choreography, then add scoped GSAP/ScrollTrigger
+	// motion for the separate artwork layers with cleanup and a static reduced-motion fallback.
 	type Artwork = {
 		id: string;
 		src: string;
