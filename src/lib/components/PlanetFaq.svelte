@@ -5,6 +5,7 @@
 	import mobileBackdrop from '#lib/assets/space/faq-mobile-backdrop.webp';
 	import leftConstellation from '#lib/assets/space/constellations/faq-left-constellation.svg';
 	import desktopConstellation from '#lib/assets/space/constellations/faq-desktop-left.svg';
+	import upperDesktopConstellation from '#lib/assets/space/constellations/schedule/desktop-faq-constellation.svg';
 	import mobileConstellation from '#lib/assets/space/constellations/faq-mobile-left.svg';
 	import orbit from '#lib/assets/space/orbits/tilted-dashed-faq-orbit.svg';
 	import desktopOrbit from '#lib/assets/space/orbits/faq-desktop-orbit.svg';
@@ -27,6 +28,7 @@
 	import blueSprite from '#lib/assets/sprites/blue-four-point-sprite.webp';
 	import blueGoldSprite from '#lib/assets/sprites/blue-gold-four-point-sprite.webp';
 	import cornerSprite from '#lib/assets/sprites/iridescent-angle-sprite.svg';
+	import desktopCrescent from '#lib/assets/sprites/faq-desktop-crescent.svg';
 	import mobileCrescent from '#lib/assets/sprites/faq-mobile-crescent.svg';
 	import mobileRibbon from '#lib/assets/sprites/faq-mobile-ribbon.svg';
 	import orangeChevron from '#lib/assets/sprites/orange-white-chevron-sprite.svg';
@@ -93,6 +95,7 @@
 		<img class="faq-backdrop" src={desktopBackdrop} alt="" loading="lazy" />
 	</picture>
 	<div class="section-art" aria-hidden="true">
+		<img class="desktop-upper-constellation" src={upperDesktopConstellation} alt="" />
 		<img class="desktop-constellation" src={desktopConstellation} alt="" />
 		<img class="mobile-constellation" src={mobileConstellation} alt="" loading="lazy" />
 		<div class="constellation constellation-left">
@@ -107,6 +110,7 @@
 		</picture>
 		<img class="sprite-blue" src={blueSprite} alt="" />
 		<img class="sprite-blue-gold" src={blueGoldSprite} alt="" />
+		<img class="desktop-crescent" src={desktopCrescent} alt="" />
 		<img class="sprite-crescent" src={mobileCrescent} alt="" loading="lazy" />
 		<picture>
 			<source media="(width < 48rem)" srcset={mobileRibbon} />
@@ -294,6 +298,8 @@
 	}
 
 	.faq-backdrop,
+	.desktop-upper-constellation,
+	.desktop-crescent,
 	.desktop-orbit,
 	.desktop-constellation,
 	.mobile-constellation,
@@ -947,6 +953,20 @@
 			inset: 37.4% auto auto 7.4%;
 			width: 87.6%;
 			transform: translate(-50%, -50%) rotate(-18.5deg);
+		}
+
+		.desktop-upper-constellation {
+			inset: calc(-18.25 * var(--faq-unit)) auto auto 72.7%;
+			display: block;
+			width: calc(856.17 * var(--faq-unit));
+			transform: translate(-50%, -50%) rotate(174.08deg);
+		}
+
+		.desktop-crescent {
+			inset: calc(-84 * var(--faq-unit)) auto auto calc(156.85 * var(--faq-unit));
+			display: block;
+			width: calc(123.66 * var(--faq-unit));
+			transform: translate(-50%, -50%) rotate(148.93deg);
 		}
 
 		.desktop-orbit {

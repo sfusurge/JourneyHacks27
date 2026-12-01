@@ -10,7 +10,6 @@
 	import {
 		desktopAccents,
 		desktopConstellation,
-		desktopTransition,
 		mobileConstellation,
 		mobileMorning,
 		mobileMorningAccent,
@@ -101,7 +100,6 @@
 	}
 
 	let scene: HTMLDivElement;
-	let backdrop: HTMLDivElement | undefined;
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -207,7 +205,6 @@
 						0
 					);
 					timeline.to(accents, { y: -14, duration: 0.68 }, 0.32);
-					if (backdrop) timeline.fromTo(backdrop, { y: 0 }, { y: 32, duration: 1 }, 0);
 				}
 
 				if (!desktop && lights.length) {
@@ -267,11 +264,6 @@
 	class:mobile-map={hasMobileMap}
 	aria-labelledby="schedule-heading"
 >
-	{#if hasDesktopMap}
-		<div class="desktop-backdrop" aria-hidden="true">
-			<div class="desktop-backdrop-image" bind:this={backdrop}></div>
-		</div>
-	{/if}
 	<div
 		class="scene"
 		class:has-desktop-map={hasDesktopMap}
@@ -317,9 +309,6 @@
 				<span class="schedule-chevron">
 					<img class="desktop-accent" data-side="right" src={orangeChevron} alt="" />
 				</span>
-				<div class="transition-art">
-					{@render artwork(desktopTransition)}
-				</div>
 				{#each schedule as item (item.id)}
 					{@const placement = placements[item.id]}
 					{#if placement}
@@ -406,7 +395,6 @@
 		inline-size: 100%;
 	}
 
-	.desktop-backdrop,
 	.compact-label,
 	.phone-artwork,
 	.phone-backdrop {
@@ -644,24 +632,7 @@
 	@media (min-width: 60rem) {
 		.desktop-map {
 			position: relative;
-			background: var(--schedule-faq-edge, var(--color-indigo));
-		}
-
-		.desktop-backdrop {
-			position: absolute;
-			inset: 0 0 auto;
-			display: block;
-			block-size: min(108.47vw, 1640px);
-			overflow: hidden;
-			mask-image: linear-gradient(#000 75%, transparent);
-			pointer-events: none;
-		}
-
-		.desktop-backdrop-image {
-			position: absolute;
-			inset: -32px 0 0;
-			background: url('../../assets/space/constellations/schedule/schedule-backdrop.webp') center
-				top / 100% auto no-repeat;
+			background: linear-gradient(transparent, rgb(38 66 196 / 18%) 18% 76%, transparent);
 		}
 
 		.has-desktop-map {
@@ -746,12 +717,6 @@
 			position: absolute;
 			inset: calc(1515 * var(--figma-unit)) auto auto calc(1335 * var(--figma-unit));
 			inline-size: calc(126 * var(--figma-unit));
-		}
-
-		.transition-art {
-			position: absolute;
-			inset: 0;
-			mask-image: linear-gradient(#000 93%, transparent);
 		}
 
 		.outer-orbit,

@@ -300,6 +300,7 @@
 				loading="lazy"
 				decoding="async"
 			/>
+			<div class="schedule-sky-edge"></div>
 			{#each scene.artwork as layer (layer.id)}
 				<div
 					class="layer"
@@ -353,6 +354,24 @@
 		left: 0;
 		width: 100%;
 		height: auto;
+		min-height: calc(100% + 100cqw);
+	}
+
+	.schedule-sky-edge {
+		position: absolute;
+		inset: auto 0 0;
+		block-size: clamp(6rem, 15vw, 14rem);
+		/* Reflect the start of the Schedule sky into the About artwork. */
+		transform: scaleY(-1);
+		background: var(--color-indigo);
+		mask-image: linear-gradient(#000, rgb(0 0 0 / 80%) 25%, rgb(0 0 0 / 15%) 75%, transparent);
+	}
+
+	@media (width >= 60rem) {
+		.atmosphere,
+		.schedule-sky-edge {
+			display: none;
+		}
 	}
 
 	.layer {
@@ -403,6 +422,13 @@
 		}
 		.mobile {
 			display: block;
+		}
+		.schedule-sky-edge {
+			block-size: clamp(2.5rem, 15vw, 4rem);
+			background:
+				url('../assets/space/constellations/schedule/schedule-mobile-backdrop.webp') center top /
+					min(100%, 482px) auto no-repeat,
+				var(--mobile-schedule-faq-edge, var(--color-blue));
 		}
 		.copy {
 			width: min(77.115%, 30rem);

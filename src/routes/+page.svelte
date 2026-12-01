@@ -19,11 +19,16 @@
 <div class="page">
 	<Navigation />
 	<main>
-		<div class="intro-scene" style={`--grunge: url(${grunge}); --grain: url(${grain})`}>
-			<Hero />
-			<AboutSection />
+		<div class="intro-and-schedule" style={`--grunge: url(${grunge}); --grain: url(${grain})`}>
+			<div class="desktop-sky" aria-hidden="true">
+				<div class="desktop-sky-image"></div>
+			</div>
+			<div class="intro-scene">
+				<Hero />
+				<AboutSection />
+			</div>
+			<Schedule />
 		</div>
-		<Schedule />
 		<div class="faq-and-apply">
 			<div class="faq-sky">
 				<PlanetFaq />
@@ -71,7 +76,7 @@
 	}
 
 	@media (width >= 60rem) {
-		:global(#schedule.desktop-map) + .faq-and-apply {
+		.intro-and-schedule:has(> :global(#schedule.desktop-map)) + .faq-and-apply {
 			--faq-top-art-display: none;
 		}
 	}
@@ -144,24 +149,79 @@
 		background: var(--color-blue);
 	}
 
-	/* One texture plane keeps section boundaries out of the background artwork. */
+	.desktop-sky {
+		display: none;
+	}
+
 	.intro-scene::before,
-	.intro-scene::after {
+	.intro-scene::after,
+	.desktop-sky::before,
+	.desktop-sky::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 		z-index: 10;
 		pointer-events: none;
 		mix-blend-mode: overlay;
+		mask-image: linear-gradient(#000 calc(100% - clamp(2.5rem, 6vw, 6rem)), transparent);
 	}
 
-	.intro-scene::before {
+	.intro-scene::before,
+	.desktop-sky::before {
 		background: var(--grunge) repeat 0 0 / 1920px 1280px;
 		opacity: 0.2;
 	}
 
-	.intro-scene::after {
+	.intro-scene::after,
+	.desktop-sky::after {
 		background: var(--grain) repeat 0 0 / 1517px 853px;
+	}
+
+	@media (width >= 60rem) {
+		.intro-and-schedule {
+			position: relative;
+			isolation: isolate;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			background: var(--schedule-faq-edge);
+		}
+
+		.intro-scene {
+			background: transparent;
+		}
+
+		.intro-scene::before,
+		.intro-scene::after {
+			display: none;
+		}
+
+		.desktop-sky {
+			--schedule-sky-height: min(calc(1640 / 1512 * 100vw), 1640px);
+			--sky-fade: clamp(8rem, 17vw, 16rem);
+			position: absolute;
+			grid-area: 1 / 1 / 2 / 2;
+			inset: 0;
+			z-index: -1;
+			display: block;
+			background: var(--color-blue);
+			pointer-events: none;
+		}
+
+		/* Y=1964 in the Figma frame is the start of Schedule. Align it to the section boundary. */
+		.desktop-sky-image {
+			position: absolute;
+			inset: auto 0 calc(-1 * var(--schedule-sky-height));
+			height: calc(1964 / 1512 * 100vw + var(--schedule-sky-height));
+			background: url('../lib/assets/space/clouds/about-schedule-desktop-atmosphere.webp') center /
+				100% 100% no-repeat;
+			mask-image: linear-gradient(#000 calc(100% - var(--sky-fade)), transparent);
+		}
+
+		.desktop-sky::before,
+		.desktop-sky::after {
+			inset-block-end: calc(-1 * var(--schedule-sky-height));
+			mask-image: linear-gradient(#000 calc(100% - var(--sky-fade)), transparent);
+		}
 	}
 
 	@media (width < 48rem) {

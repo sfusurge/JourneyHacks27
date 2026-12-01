@@ -43,11 +43,15 @@
 				allowMotion: '(prefers-reduced-motion: no-preference)'
 			},
 			(context) => {
-				if (!context.conditions?.allowMotion || !('IntersectionObserver' in window)) return;
+				if (!context.conditions?.allowMotion) return;
+				const otters = section.querySelectorAll('.otter img');
+				if (!('IntersectionObserver' in window)) {
+					gsap.set(otters, { '--otter-peek-offset': '0%' });
+					return;
+				}
 
 				const compact = context.conditions.compact;
 				const brackets = section.querySelectorAll<HTMLElement>('.bracket');
-				const otters = section.querySelectorAll('.otter img');
 				const reveal = gsap.timeline({ paused: true });
 				brackets.forEach((bracket, index) => {
 					reveal.fromTo(
@@ -72,17 +76,13 @@
 				if (!compact) {
 					reveal.fromTo(applicationLinks, { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.2);
 				}
-				const peek = gsap.fromTo(
-					otters,
-					{ yPercent: 105 },
-					{
-						yPercent: 0,
-						duration: 1.1,
-						stagger: 0.18,
-						ease: 'power2.out',
-						paused: true
-					}
-				);
+				const peek = gsap.to(otters, {
+					'--otter-peek-offset': '0%',
+					duration: 1.1,
+					stagger: 0.18,
+					ease: 'power2.out',
+					paused: true
+				});
 
 				const mobileRevealThreshold = 0.25;
 				const observer = new IntersectionObserver(
@@ -210,6 +210,13 @@
 		display: block;
 		width: 100%;
 		height: auto;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.otter img {
+			--otter-peek-offset: 105%;
+			transform: translateY(var(--otter-peek-offset));
+		}
 	}
 
 	.otter-large {

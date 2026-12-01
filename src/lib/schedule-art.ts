@@ -64,10 +64,6 @@ export const desktopAccents: readonly Artwork[] = [
 	['desktop-star-59.svg', 169.07, 1544.07, 107.71, 0, -3.83, -88.95, 'star']
 ];
 
-export const desktopTransition: readonly Artwork[] = [
-	['desktop-faq-constellation.svg', 1099.29, 1821.75, 856.17, -1.3, 0, 174.08, 'art']
-];
-
 // These exported paths run on their image's local Y axis before the Figma rotation.
 export const verticalDesktopLines = new Set(
 	[41, 50, 54, 58, 59, 60, 61, 63, 65, 69, 70].map((number) => `desktop-line-${number}.svg`)
