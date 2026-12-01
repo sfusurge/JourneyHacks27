@@ -1,4 +1,7 @@
 <script lang="ts">
+	import AboutSection from '#lib/components/AboutSection.svelte';
+	import grunge from '#lib/assets/space/clouds/about-grunge.webp';
+	import grain from '#lib/assets/space/clouds/about-grain.webp';
 	import { event } from '#lib/event.ts';
 	import Navigation from '#lib/components/sections/Navigation.svelte';
 	import Hero from '#lib/components/sections/Hero.svelte';
@@ -16,7 +19,10 @@
 <div class="page">
 	<Navigation />
 	<main>
-		<Hero />
+		<div class="intro-scene" style={`--grunge: url(${grunge}); --grain: url(${grain})`}>
+			<Hero />
+			<AboutSection />
+		</div>
 		<Schedule />
 		<div class="faq-and-apply">
 			<div class="faq-sky">
@@ -127,6 +133,41 @@
 				),
 				radial-gradient(ellipse at 96% 0%, var(--color-indigo) 10%, transparent 58%),
 				var(--color-blue);
+		}
+	}
+	.intro-scene {
+		--intro-section-background: transparent;
+		--about-overflow: visible;
+		position: relative;
+		isolation: isolate;
+		overflow: clip;
+		background: var(--color-blue);
+	}
+
+	/* One texture plane keeps section boundaries out of the background artwork. */
+	.intro-scene::before,
+	.intro-scene::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 10;
+		pointer-events: none;
+		mix-blend-mode: overlay;
+	}
+
+	.intro-scene::before {
+		background: var(--grunge) repeat 0 0 / 1920px 1280px;
+		opacity: 0.2;
+	}
+
+	.intro-scene::after {
+		background: var(--grain) repeat 0 0 / 1517px 853px;
+	}
+
+	@media (width < 48rem) {
+		.intro-scene {
+			/* Figma overlaps About with Hero: its origin is 287px at a 402px width. */
+			--intro-section-overlap: 58.607vw;
 		}
 	}
 </style>
