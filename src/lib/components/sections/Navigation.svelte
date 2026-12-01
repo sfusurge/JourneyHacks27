@@ -3,8 +3,8 @@
 </script>
 
 <nav aria-label="Main">
-	<!-- TODO: Link Apply, About, and Schedule when their destinations are ready. -->
-	<Button highlight disabled>
+	<!-- TODO: Link About and Schedule when their destinations are ready. -->
+	<Button highlight fragment="apply">
 		Apply<span class="apply-arrow" aria-hidden="true">→</span>
 	</Button>
 

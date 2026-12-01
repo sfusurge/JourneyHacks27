@@ -17,6 +17,9 @@
 	import cornerSprite from '#lib/assets/sprites/iridescent-angle-sprite.svg';
 	import crescentSprite from '#lib/assets/sprites/iridescent-crescent-sprite.webp';
 	import orangeChevron from '#lib/assets/sprites/orange-white-chevron-sprite.svg';
+	import orangeZigzag from '#lib/assets/sprites/orange-white-zigzag-sprite.svg';
+	import mobileCorner from '#lib/assets/sprites/angle-mobile.webp';
+	import mobileZigzag from '#lib/assets/sprites/zigzag-mobile.webp';
 	import { faqItems } from '#lib/faq.ts';
 
 	const planetSlots = [
@@ -88,9 +91,15 @@
 		<img class="sprite-blue" src={blueSprite} alt="" />
 		<img class="sprite-blue-gold" src={blueGoldSprite} alt="" />
 		<img class="sprite-crescent" src={crescentSprite} alt="" />
-		<img class="sprite-corner" src={cornerSprite} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileCorner} />
+			<img class="sprite-corner" src={cornerSprite} alt="" />
+		</picture>
 		<img class="chevron-top" src={orangeChevron} alt="" />
-		<img class="chevron-bottom" src={orangeChevron} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={mobileZigzag} />
+			<img class="zigzag-bottom" src={orangeZigzag} alt="" />
+		</picture>
 	</div>
 
 	<header>
@@ -165,17 +174,7 @@
 <style>
 	section {
 		position: relative;
-		overflow: hidden;
 		padding-block: clamp(3rem, 7vw, 6rem) clamp(3rem, 6vw, 5rem);
-		background:
-			radial-gradient(
-				ellipse at 4% 108%,
-				var(--color-amber) 8%,
-				var(--color-gold) 17%,
-				transparent 53%
-			),
-			radial-gradient(ellipse at 96% 0%, var(--color-indigo) 15%, transparent 74%),
-			var(--color-blue);
 	}
 
 	header {
@@ -325,8 +324,7 @@
 		width: clamp(5.5rem, 11%, 10rem);
 	}
 
-	.chevron-top,
-	.chevron-bottom {
+	.chevron-top {
 		width: clamp(4.25rem, 9%, 8.2rem);
 	}
 
@@ -334,9 +332,9 @@
 		inset: 8% 6% auto auto;
 	}
 
-	.chevron-bottom {
-		inset: auto 5% -4% auto;
-		transform: scaleX(-1) rotate(-18deg);
+	.zigzag-bottom {
+		inset: auto 5% -8% auto;
+		width: clamp(4.25rem, 9%, 8.2rem);
 	}
 
 	.planet-card {
@@ -355,6 +353,13 @@
 	}
 
 	@media (width >= 48rem) {
+		.outline-star,
+		.sprite-corner,
+		.sprite-blue-gold,
+		.zigzag-bottom {
+			translate: 0 calc(clamp(2rem, 5vw, 4rem) + 1rem);
+		}
+
 		.planet-card[data-planet='gold'] {
 			grid-area: 3 / 3 / 9 / 4;
 			inset-inline-start: -14%;
@@ -602,8 +607,8 @@
 		}
 
 		.outline-star {
-			inset: auto auto 12% 4%;
-			width: clamp(2.5rem, 14%, 4.5rem);
+			inset: auto auto -4.25rem 2.5%;
+			width: clamp(3.25rem, 17%, 5rem);
 		}
 
 		.sprite-blue {
@@ -611,8 +616,8 @@
 		}
 
 		.sprite-blue-gold {
-			inset: auto 13% 5% auto;
-			width: clamp(3rem, 13%, 5.5rem);
+			inset: auto 17% -6.75rem auto;
+			width: clamp(3.25rem, 15.5%, 5.5rem);
 		}
 
 		.sprite-crescent {
@@ -623,8 +628,8 @@
 		}
 
 		.sprite-corner {
-			inset: auto auto -6% 4%;
-			width: clamp(5.5rem, 29%, 9rem);
+			inset: auto auto -9.625rem 2.75%;
+			width: clamp(6rem, 31.7%, 10rem);
 		}
 
 		.chevron-top {
@@ -632,8 +637,9 @@
 			width: clamp(2.6rem, 13%, 5rem);
 		}
 
-		.chevron-bottom {
-			display: none;
+		.zigzag-bottom {
+			inset: auto 6% calc(-1 * clamp(15rem, 70vw, 21.5rem)) auto;
+			width: clamp(4.5rem, 23.7%, 7.5rem);
 		}
 
 		.planet-card {
