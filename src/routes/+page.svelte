@@ -143,4 +143,11 @@
 	.intro-scene::after {
 		background: var(--grain) repeat 0 0 / 1517px 853px;
 	}
+
+	@media (width < 48rem) {
+		.intro-scene {
+			/* Figma overlaps About with Hero: its origin is 287px at a 402px width. */
+			--intro-section-overlap: 58.607vw;
+		}
+	}
 </style>
