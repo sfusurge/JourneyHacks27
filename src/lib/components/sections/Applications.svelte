@@ -32,6 +32,7 @@
 
 	let section: HTMLElement;
 	let scene: HTMLDivElement;
+	let applicationLinks: HTMLDivElement;
 	let revealArtwork: (() => void) | undefined;
 
 	onMount(() => {
@@ -58,12 +59,19 @@
 								bracket.clientWidth / 2 +
 								(index === 0 ? -1 : 1) * bracket.clientWidth * (compact ? 0.12 : 0.44),
 							y: () =>
-								compact ? scene.clientHeight / 2 - bracket.offsetTop - bracket.clientHeight / 2 : 0
+								(compact
+									? scene.clientHeight / 2
+									: applicationLinks.offsetTop + applicationLinks.clientHeight / 2) -
+								bracket.offsetTop -
+								bracket.clientHeight / 2
 						},
 						{ x: 0, y: 0, duration: 1.25, ease: 'power3.out' },
 						0
 					);
 				});
+				if (!compact) {
+					reveal.fromTo(applicationLinks, { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.2);
+				}
 				const peek = gsap.fromTo(
 					otters,
 					{ yPercent: 105 },
@@ -76,16 +84,21 @@
 					}
 				);
 
+				const mobileRevealThreshold = 0.25;
 				const observer = new IntersectionObserver(
 					(entries) => {
 						for (const entry of entries) {
 							if (!entry.isIntersecting) continue;
-							if (entry.target === scene) reveal.play();
-							else peek.play();
+							if (entry.target === scene) {
+								if (compact && entry.intersectionRatio < mobileRevealThreshold) continue;
+								reveal.play();
+							} else {
+								peek.play();
+							}
 							observer.unobserve(entry.target);
 						}
 					},
-					{ threshold: 0.15 }
+					{ threshold: compact ? [0.15, mobileRevealThreshold] : 0.15 }
 				);
 				observer.observe(scene);
 				observer.observe(section.querySelector('.otters')!);
@@ -131,7 +144,7 @@
 
 	<h2 id="apply-heading">Reach for the stars,<br />Apply now!</h2>
 	<div class="scene" bind:this={scene}>
-		<div class="application-links" onfocusin={() => revealArtwork?.()}>
+		<div class="application-links" bind:this={applicationLinks} onfocusin={() => revealArtwork?.()}>
 			{#each applications as application (application.kind)}
 				{@const date = figmaEventDraft.applicationLabelDates[application.kind]}
 				{#snippet applicationCopy()}
@@ -274,6 +287,7 @@
 		line-height: 1.3;
 		text-align: center;
 		text-decoration: none;
+		cursor: pointer;
 	}
 
 	.hacker {
