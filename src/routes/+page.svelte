@@ -156,7 +156,9 @@
 	.intro-scene::before,
 	.intro-scene::after,
 	.desktop-sky::before,
-	.desktop-sky::after {
+	.desktop-sky::after,
+	.intro-and-schedule::before,
+	.intro-and-schedule::after {
 		content: '';
 		position: absolute;
 		inset: 0;
@@ -167,14 +169,21 @@
 	}
 
 	.intro-scene::before,
-	.desktop-sky::before {
+	.desktop-sky::before,
+	.intro-and-schedule::before {
 		background: var(--grunge) repeat 0 0 / 1920px 1280px;
 		opacity: 0.2;
 	}
 
 	.intro-scene::after,
-	.desktop-sky::after {
+	.desktop-sky::after,
+	.intro-and-schedule::after {
 		background: var(--grain) repeat 0 0 / 1517px 853px;
+	}
+
+	.intro-and-schedule::before,
+	.intro-and-schedule::after {
+		display: none;
 	}
 
 	@media (width >= 60rem) {
@@ -225,6 +234,30 @@
 	}
 
 	@media (width < 48rem) {
+		.intro-and-schedule {
+			--mobile-grain-reach: clamp(6rem, 36vw, 11rem);
+			position: relative;
+			isolation: isolate;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.intro-and-schedule::before,
+		.intro-and-schedule::after {
+			grid-area: 1 / 1 / 2 / 2;
+			inset-block-end: calc(-1 * var(--mobile-grain-reach));
+			display: block;
+			mask-image: linear-gradient(
+				#000 calc(100% - var(--mobile-grain-reach) - 1.75rem),
+				transparent
+			);
+		}
+
+		.intro-scene::before,
+		.intro-scene::after {
+			display: none;
+		}
+
 		.intro-scene {
 			/* Figma overlaps About with Hero: its origin is 287px at a 402px width. */
 			--intro-section-overlap: 58.607vw;
