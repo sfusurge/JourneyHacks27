@@ -113,7 +113,10 @@
 		padding-top: 33.7svh;
 		text-align: center;
 		color: var(--color-white);
-		background: color-mix(in srgb, var(--color-blue), var(--color-space) 10%);
+		background: var(
+			--intro-section-background,
+			color-mix(in srgb, var(--color-blue), var(--color-space) 10%)
+		);
 	}
 
 	.copy {
