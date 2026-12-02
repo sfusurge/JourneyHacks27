@@ -159,13 +159,14 @@
 					return;
 				}
 
+				const desktopGroupFadeDuration = 0.17;
 				if (fadingLines?.length) {
 					timeline.fromTo(
 						fadingLines,
 						{ opacity: 0 },
 						{
 							opacity: 1,
-							duration: desktop ? 0.17 : 0.15,
+							duration: desktop ? desktopGroupFadeDuration : 0.15,
 							stagger: { amount: desktop ? 0.08 : 0.75 }
 						},
 						0
@@ -175,22 +176,23 @@
 				if (desktop && art) {
 					const drawDuration = 0.12;
 					for (const line of art.querySelectorAll<HTMLImageElement>('.connector')) {
-						const scale = line.dataset.axis === 'y' ? 'scaleY' : 'scaleX';
 						timeline.fromTo(
 							line,
-							{ [scale]: 0 },
-							{ [scale]: 1, duration: drawDuration },
+							{ '--connector-scale': 0 },
+							{ '--connector-scale': 1, duration: drawDuration },
 							revealStart(line, drawDuration)
 						);
 					}
 
 					const glowDuration = 0.07;
 					for (const light of art.querySelectorAll<HTMLElement>('.star-glow')) {
+						// Let the upper group and the star's connecting branches finish first.
+						const glowStart = Math.max(desktopGroupFadeDuration, revealStart(light, 0));
 						timeline.fromTo(
 							light,
 							{ opacity: 0 },
 							{ opacity: 1, duration: glowDuration },
-							revealStart(light, glowDuration)
+							glowStart
 						);
 					}
 
@@ -235,7 +237,9 @@
 	{#each layers as layer (layer)}
 		{@const [file, x, y, width, dx, dy, rotation, kind, flip] = layer}
 		{@const isConnector = desktop && kind === 'line'}
-		<span
+		{@const loadEarly = isConnector || (desktop && kind === 'group')}
+		{@const src = assets[`../../assets/space/constellations/schedule/${file}`]}
+		<picture
 			class="figma-art"
 			data-kind={kind}
 			style:left={`calc(${x} * var(--figma-unit))`}
@@ -243,18 +247,21 @@
 			style:width={`calc(${width} * var(--figma-unit))`}
 			style:transform={`translate(-50%, -50%) rotate(${rotation}deg) scaleY(${flip ?? 1}) translate(calc(${dx} * var(--figma-unit)), calc(${dy} * var(--figma-unit)))`}
 		>
+			{#if loadEarly}
+				<source media="(min-width: 60rem)" srcset={src} />
+			{/if}
 			<img
 				class:connector={isConnector}
 				class:desktop-accent={accents}
 				data-axis={isConnector ? (verticalDesktopLines.has(file) ? 'y' : 'x') : undefined}
 				data-reveal-y={isConnector ? connectorRevealY(x, y) : undefined}
 				data-side={accents ? (x < 747 ? 'left' : 'right') : undefined}
-				src={assets[`../../assets/space/constellations/schedule/${file}`]}
+				src={loadEarly ? undefined : src}
 				alt=""
-				loading="lazy"
-				decoding="async"
+				loading={loadEarly ? 'eager' : 'lazy'}
+				decoding={loadEarly ? 'auto' : 'async'}
 			/>
-		</span>
+		</picture>
 	{/each}
 {/snippet}
 
@@ -706,11 +713,25 @@
 		}
 
 		.connector[data-axis='x'] {
+			transform: scaleX(var(--connector-scale, 1));
 			transform-origin: left center;
 		}
 
 		.connector[data-axis='y'] {
+			transform: scaleY(var(--connector-scale, 1));
 			transform-origin: center top;
+		}
+
+		/* Match the scroll timeline before hydration can paint finished artwork. */
+		@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+			.desktop-sky {
+				--connector-scale: 0;
+			}
+
+			.desktop-sky [data-kind='group'],
+			.star-glow {
+				opacity: 0;
+			}
 		}
 
 		.schedule-chevron {
