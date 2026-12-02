@@ -3,14 +3,13 @@
 </script>
 
 <nav aria-label="Main">
-	<!-- TODO: Link Schedule when its destination is ready. -->
 	<Button highlight fragment="apply">
 		Apply<span class="apply-arrow" aria-hidden="true">→</span>
 	</Button>
 
 	<div class="section-links">
 		<Button fragment="about">About</Button>
-		<Button disabled>Schedule</Button>
+		<Button fragment="schedule">Schedule</Button>
 		<Button fragment="faq">FAQs</Button>
 	</div>
 </nav>
