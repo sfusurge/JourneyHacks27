@@ -1,0 +1,31 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="35.4424" height="22.1547" viewBox="0 0 35.4424 22.1547" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Vector 3718" filter="url(#filter0_n_0_138)">
+<path d="M5.23083 5.23083C5.23083 5.23083 6.40451 17.6447 18.4503 16.8914C30.4961 16.138 30.2113 5.23083 30.2113 5.23083" stroke-width="10.4609" stroke-linecap="round" stroke-linejoin="round" stroke="url(#paint0_radial_0_138)"/>
+</g>
+<defs>
+<filter id="filter0_n_0_138" x="0" y="0" width="35.4424" height="22.1547" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="26.766223907470703 26.766223907470703" stitchTiles="stitch" numOctaves="3" result="noise" seed="8584" />
+<feComponentTransfer in="noise" result="coloredNoise1">
+<feFuncR type="linear" slope="2" intercept="-0.5" />
+<feFuncG type="linear" slope="2" intercept="-0.5" />
+<feFuncB type="linear" slope="2" intercept="-0.5" />
+<feFuncA type="discrete" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "/>
+</feComponentTransfer>
+<feComposite operator="in" in2="shape" in="coloredNoise1" result="noise1Clipped" />
+<feComponentTransfer in="noise1Clipped" result="color1">
+<feFuncA type="table" tableValues="0 0.25" />
+</feComponentTransfer>
+<feMerge result="effect1_noise_0_138">
+<feMergeNode in="shape" />
+<feMergeNode in="color1" />
+</feMerge>
+</filter>
+<radialGradient id="paint0_radial_0_138" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(17.4415 8.90492) rotate(-15.9348) scale(13.2802 16.127)">
+<stop stop-color="#C200E9"/>
+<stop offset="0.79119" stop-color="#CEE5FF"/>
+<stop offset="1" stop-color="white"/>
+</radialGradient>
+</defs>
+</svg>

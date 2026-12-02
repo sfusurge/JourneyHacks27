@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="122.912" height="122.912" viewBox="0 0 122.912 122.912" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Star 58" filter="url(#filter0_g_0_108)">
+<mask id="stroke0_0_108" fill="white">
+<path d="M50.9009 18.1359C55.609 10.0397 67.3034 10.0397 72.0115 18.1359L82.4349 36.0603C83.4993 37.8909 85.0216 39.4131 86.8521 40.4776L104.777 50.9009C112.873 55.609 112.873 67.3034 104.777 72.0115L86.8521 82.4349C85.0216 83.4993 83.4993 85.0216 82.4349 86.8521L72.0115 104.777C67.3034 112.873 55.609 112.873 50.9009 104.777L40.4776 86.8521C39.4131 85.0216 37.8909 83.4993 36.0603 82.4349L18.1359 72.0115C10.0397 67.3034 10.0397 55.609 18.1359 50.9009L36.0603 40.4776C37.8909 39.4131 39.4131 37.8909 40.4776 36.0603L50.9009 18.1359Z"/>
+</mask>
+<path d="M36.0603 40.4776L18.1359 50.9009C10.0397 55.609 10.0397 67.3034 18.1359 72.0115L36.0603 82.4349C37.8909 83.4993 39.4131 85.0216 40.4776 86.8521L50.9009 104.777C55.609 112.873 67.3034 112.873 72.0115 104.777L82.4349 86.8521C83.4993 85.0216 85.0216 83.4993 86.8521 82.4349L104.777 72.0115C112.873 67.3034 112.873 55.609 104.777 50.9009L86.8521 40.4776C85.0216 39.4131 83.4993 37.8909 82.4349 36.0603L72.0115 18.1359C67.3034 10.0397 55.609 10.0397 50.9009 18.1359L40.4776 36.0603C39.4131 37.8909 37.8909 39.4131 36.0603 40.4776Z" stroke-width="24" stroke="white" mask="url(#stroke0_0_108)"/>
+</g>
+<defs>
+<filter id="filter0_g_0_108" x="0" y="0" width="122.912" height="122.912" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.99900001287460327 0.99900001287460327" numOctaves="3" seed="450" />
+<feDisplacementMap in="shape" scale="24.12744140625" xChannelSelector="R" yChannelSelector="G" result="displacedImage" width="100%" height="100%" />
+<feMerge result="effect1_texture_0_108">
+<feMergeNode in="displacedImage"/>
+</feMerge>
+</filter>
+</defs>
+</svg>

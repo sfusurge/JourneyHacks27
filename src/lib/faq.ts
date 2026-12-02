@@ -2,8 +2,14 @@
 export const faqItems = {
 	gold: {
 		question: 'What should I bring?',
+		checklist: [
+			'Your laptop, charger, and any other tech essentials',
+			'An ID and your QR code for registration',
+			'A water bottle to stay hydrated',
+			'A notebook for jotting down ideas'
+		],
 		answer:
-			'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
+			'We won’t provide hardware, so please bring your own materials if you’re working on a hardware project.'
 	},
 	blue: {
 		question: 'Do I need experience?',
