@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { gsap } from 'gsap';
 	import { onMount } from 'svelte';
-	import desktopBackdrop from '#lib/assets/space/faq-desktop-backdrop.webp';
-	import mobileBackdrop from '#lib/assets/space/faq-mobile-backdrop.webp';
 	import leftConstellation from '#lib/assets/space/constellations/faq-left-constellation.svg';
 	import desktopConstellation from '#lib/assets/space/constellations/faq-desktop-left.svg';
 	import upperDesktopConstellation from '#lib/assets/space/constellations/schedule/desktop-faq-constellation.svg';
@@ -90,10 +88,6 @@
 </script>
 
 <section id="faq" aria-labelledby="faq-heading">
-	<picture>
-		<source media="(width < 48rem)" srcset={mobileBackdrop} />
-		<img class="faq-backdrop" src={desktopBackdrop} alt="" loading="lazy" />
-	</picture>
 	<div class="section-art" aria-hidden="true">
 		<img class="desktop-upper-constellation" src={upperDesktopConstellation} alt="" />
 		<img class="desktop-constellation" src={desktopConstellation} alt="" />
@@ -297,7 +291,6 @@
 		inset: 67% auto auto 25%;
 	}
 
-	.faq-backdrop,
 	.desktop-upper-constellation,
 	.desktop-crescent,
 	.desktop-orbit,
@@ -639,16 +632,19 @@
 			content: '';
 		}
 
-		.faq-backdrop {
+		section::after {
 			position: absolute;
 			inset: 0;
 			z-index: -2;
 			display: block;
 			width: 100%;
 			height: calc(614 * var(--mobile-faq-unit));
-			background: linear-gradient(90deg, #f9c22d, #95b2ab 50%, #0876f4);
+			background:
+				url('../assets/space/faq-mobile-backdrop.webp') center / 100% 100% no-repeat,
+				linear-gradient(90deg, #f9c22d, #95b2ab 50%, #0876f4);
 			mask-image: linear-gradient(#000 85%, transparent);
 			pointer-events: none;
+			content: '';
 		}
 
 		header {
@@ -892,18 +888,6 @@
 			--faq-unit: min(calc(100vw / 1512), 1px);
 			isolation: isolate;
 			padding-block: 0;
-		}
-
-		.faq-backdrop {
-			position: absolute;
-			inset: 0;
-			z-index: -2;
-			display: block;
-			width: 100%;
-			height: 100%;
-			background: var(--color-indigo);
-			mask-image: linear-gradient(#000 85%, transparent);
-			pointer-events: none;
 		}
 
 		header {

@@ -114,6 +114,14 @@
 		content: '';
 	}
 
+	@media (width >= 60rem) {
+		.faq-sky::before {
+			/* The overlapping Figma glows extend behind the Apply horizon. */
+			background: var(--color-blue) url('../lib/assets/space/faq-desktop-backdrop.webp') center /
+				100% 100% no-repeat;
+		}
+	}
+
 	@media (width < 48rem) {
 		.faq-and-apply {
 			--application-sky-depth: 16vw;
