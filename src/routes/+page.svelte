@@ -132,20 +132,8 @@
 		}
 
 		.faq-sky::before {
-			background:
-				radial-gradient(
-					ellipse 104% clamp(16rem, 96vw, 29rem) at -51%
-						calc(var(--hill-top) - var(--transition-gap) + 2rem),
-					var(--color-amber) 67%,
-					transparent 100%
-				),
-				radial-gradient(
-					ellipse 100% clamp(26rem, 150vw, 44rem) at -37% calc(var(--hill-top) - 27vw),
-					#fde78e 63%,
-					transparent 100%
-				),
-				radial-gradient(ellipse at 96% 0%, var(--color-indigo) 10%, transparent 58%),
-				var(--color-blue);
+			background: var(--color-blue) url('../lib/assets/space/faq-mobile-backdrop.webp') center /
+				100% 100% no-repeat;
 		}
 	}
 	.intro-scene {

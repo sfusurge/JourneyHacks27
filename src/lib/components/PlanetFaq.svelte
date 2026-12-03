@@ -632,21 +632,6 @@
 			content: '';
 		}
 
-		section::after {
-			position: absolute;
-			inset: 0;
-			z-index: -2;
-			display: block;
-			width: 100%;
-			height: calc(614 * var(--mobile-faq-unit));
-			background:
-				url('../assets/space/faq-mobile-backdrop.webp') center / 100% 100% no-repeat,
-				linear-gradient(90deg, #f9c22d, #95b2ab 50%, #0876f4);
-			mask-image: linear-gradient(#000 85%, transparent);
-			pointer-events: none;
-			content: '';
-		}
-
 		header {
 			width: calc(370 * var(--mobile-faq-unit));
 			padding-inline: 0;
