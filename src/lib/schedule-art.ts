@@ -73,6 +73,11 @@ export const mobileOrbit: readonly Artwork[] = [
 	['mobile-ellipse-515.svg', -100.5, 292.5, 483, 0, 0, 0, 'art']
 ];
 
+export const mobileAfternoonOrbit: readonly Artwork[] = [
+	...mobileOrbit,
+	['mobile-morning-ellipse-531.svg', -100.5, 292.5, 453, 0, 0, 0, 'art']
+];
+
 export const mobileConstellation: readonly Artwork[] = [
 	['mobile-ellipse-503.svg', 163.67, 196.12, 6.93, 0, 0, 44.83, 'art'],
 	['mobile-star-80.svg', -17.21, 262.92, 14.68, 0, -0.63, 44.83, 'star'],
