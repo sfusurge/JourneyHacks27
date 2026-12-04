@@ -428,7 +428,7 @@
 		.schedule-sky-edge {
 			block-size: clamp(3.5rem, 19vw, 5.5rem);
 			background:
-				url('../assets/space/constellations/schedule/schedule-mobile-backdrop.webp') center top /
+				url('../../assets/space/constellations/schedule/schedule-mobile-backdrop.webp') center top /
 					min(100%, 482px) auto no-repeat,
 				var(--mobile-schedule-faq-edge, var(--color-blue));
 		}

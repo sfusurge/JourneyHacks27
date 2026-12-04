@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
+	import { gsap } from '#lib/gsap.ts';
 
 	import wordmark from '#lib/assets/brand/journeyhacks-wordmark.svg';
 	import constellation from '#lib/assets/space/constellations/dashed-hero-constellation.webp';
@@ -26,12 +26,9 @@
 			},
 			(context) => {
 				const { compactLayout, allowMotion } = context.conditions!;
+				if (!allowMotion) return;
 
-				if (!allowMotion) {
-					return;
-				}
-
-				const range = compactLayout ? { x: 2, y: 4 } : { x: 6, y: 10 };
+				gsap.set('.sprite', { clearProps: 'transform' });
 
 				// Sliding in from the sides
 				gsap.from('.group-left', {
@@ -53,18 +50,39 @@
 					ease: 'power3.out'
 				});
 
-				// Moving around once they are in place
-				hero.querySelectorAll<HTMLElement>('.group .sprite').forEach((sprite) => {
-					gsap.to(sprite, {
-						x: gsap.utils.random(-range.x, range.x),
-						y: gsap.utils.random(-range.y, range.y),
-						duration: gsap.utils.random(2.5, 4),
-						delay: 1.2 + gsap.utils.random(0, 0.8),
-						ease: 'sine.inOut',
-						yoyo: true,
-						repeat: -1
-					});
+				const float = compactLayout ? 2 : 4;
+				hero.querySelectorAll('.group .sprite').forEach((sprite) => {
+					gsap.fromTo(
+						sprite,
+						{ y: -float },
+						{
+							y: float,
+							duration: gsap.utils.random(2, 3),
+							delay: 1.2 + gsap.utils.random(0, 0.4),
+							ease: 'sine.inOut',
+							yoyo: true,
+							repeat: -1
+						}
+					);
 				});
+
+				const depth = compactLayout ? 0.5 : 1;
+				const travel = (amount: number) => () => amount * depth * hero.offsetHeight;
+
+				gsap
+					.timeline({
+						defaults: { ease: 'none' },
+						scrollTrigger: {
+							trigger: hero,
+							start: 'top top',
+							end: 'bottom top',
+							scrub: 0.8,
+							invalidateOnRefresh: true
+						}
+					})
+					.to('.constellation', { y: travel(0.3) }, 0)
+					.to('.copy', { y: travel(0.15) }, 0)
+					.to('.group', { y: travel(-0.2) }, 0);
 			},
 			hero
 		);
@@ -164,7 +182,6 @@
 	.sprite {
 		position: absolute;
 		height: auto;
-		will-change: transform;
 	}
 
 	/* ---------- Desktop ---------- */
