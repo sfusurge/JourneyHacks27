@@ -66,8 +66,10 @@
 					);
 				});
 
-				const depth = compactLayout ? 0.5 : 1;
-				const travel = (amount: number) => () => amount * depth * hero.offsetHeight;
+				const distance = () =>
+					Math.min(1.2, hero.clientWidth / (compactLayout ? 402 : 1512), window.innerHeight / 600);
+				const travel = (desktop: number, mobile: number) => () =>
+					(compactLayout ? mobile : desktop) * distance();
 
 				gsap
 					.timeline({
@@ -76,13 +78,13 @@
 							trigger: hero,
 							start: 'top top',
 							end: 'bottom top',
-							scrub: 0.8,
+							scrub: true,
 							invalidateOnRefresh: true
 						}
 					})
-					.to('.constellation', { y: travel(0.3) }, 0)
-					.to('.copy', { y: travel(0.15) }, 0)
-					.to('.group', { y: travel(-0.2) }, 0);
+					.to('.constellation', { y: travel(210, 48) }, 0)
+					.to('.group', { y: travel(150, 28) }, 0)
+					.to('.copy', { y: travel(-24, -8) }, 0);
 			},
 			hero
 		);

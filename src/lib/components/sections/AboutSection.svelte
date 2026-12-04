@@ -82,23 +82,23 @@
 				});
 				// Keep placement matrices on the wrappers; only move the small raster children.
 				for (const [group, x, y] of [
-					['comet', desktop ? 96 : 48, desktop ? 240 : 120],
+					// On mobile, move down a little while keeping the cropped trails flush left.
+					['comet', desktop ? 96 : 0, desktop ? 240 : 28],
 					['star', 0, desktop ? -120 : -48],
 					['cloud', 0, desktop ? 56 : 28]
 				] as const) {
 					const targets = artwork.querySelectorAll(`[data-motion="${group}"]`);
-					// Mobile starts at the Figma pose; comets travel upward to stay clear of the copy.
 					const entryOffset = desktop ? (group === 'comet' ? -0.8 : -0.5) : 0;
-					const exitOffset = desktop ? (group === 'comet' ? 0.2 : 0.5) : group === 'comet' ? -1 : 1;
+					const exitOffset = desktop ? (group === 'comet' ? 0.2 : 0.5) : 1;
 					timeline.fromTo(
 						targets,
 						// Full-bleed trails must keep covering the left edge throughout their travel.
 						{
-							x: () => (desktop ? -x * artworkDistance() : 0),
+							x: () => -x * artworkDistance(),
 							y: () => y * artworkDistance() * entryOffset
 						},
 						{
-							x: () => (desktop ? 0 : -x * artworkDistance()),
+							x: 0,
 							y: () => y * artworkDistance() * exitOffset
 						},
 						0

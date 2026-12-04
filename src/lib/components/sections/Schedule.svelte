@@ -10,6 +10,7 @@
 	import {
 		desktopAccents,
 		desktopConstellation,
+		mobileAfternoonOrbit,
 		mobileConstellation,
 		mobileMorning,
 		mobileMorningAccent,
@@ -178,8 +179,8 @@
 					for (const line of art.querySelectorAll<HTMLImageElement>('.connector')) {
 						timeline.fromTo(
 							line,
-							{ '--connector-scale': 0 },
-							{ '--connector-scale': 1, duration: drawDuration },
+							{ '--connector-clip': '100%' },
+							{ '--connector-clip': '0%', duration: drawDuration },
 							revealStart(line, drawDuration)
 						);
 					}
@@ -289,7 +290,7 @@
 				</div>
 				<div class="afternoon-artwork">
 					<div class="afternoon-rotation">
-						{@render artwork(mobileOrbit, false, false, 394)}
+						{@render artwork(mobileAfternoonOrbit, false, false, 394)}
 						{@render artwork(mobileConstellation, false, false, 394)}
 					</div>
 				</div>
@@ -713,19 +714,17 @@
 		}
 
 		.connector[data-axis='x'] {
-			transform: scaleX(var(--connector-scale, 1));
-			transform-origin: left center;
+			clip-path: inset(0 var(--connector-clip, 0%) 0 0);
 		}
 
 		.connector[data-axis='y'] {
-			transform: scaleY(var(--connector-scale, 1));
-			transform-origin: center top;
+			clip-path: inset(0 0 var(--connector-clip, 0%) 0);
 		}
 
 		/* Match the scroll timeline before hydration can paint finished artwork. */
 		@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
 			.desktop-sky {
-				--connector-scale: 0;
+				--connector-clip: 100%;
 			}
 
 			.desktop-sky [data-kind='group'],
