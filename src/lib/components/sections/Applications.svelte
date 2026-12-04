@@ -49,22 +49,39 @@
 				gsap.to(section.querySelectorAll('.otter img'), {
 					'--otter-peek-offset': '0%',
 					stagger: 0.18,
-					ease: 'power2.out',
+					ease: 'none',
 					scrollTrigger: {
 						trigger: section,
 						start: 'top 90%',
 						end: 'clamp(top 40%)',
-						scrub: 0.8
+						scrub: true
 					}
+				});
+
+				const float = compact ? 2 : 4;
+				section.querySelectorAll('.stars img, .sprites img').forEach((sprite) => {
+					gsap.fromTo(
+						sprite,
+						{ y: -float },
+						{
+							y: float,
+							duration: gsap.utils.random(2, 3),
+							delay: 1.2 + gsap.utils.random(0, 0.4),
+							ease: 'sine.inOut',
+							yoyo: true,
+							repeat: -1
+						}
+					);
 				});
 
 				const brackets = section.querySelectorAll<HTMLElement>('.bracket');
 				const reveal = gsap.timeline({
+					defaults: { ease: 'none' },
 					scrollTrigger: {
 						trigger: scene,
 						start: 'top 85%',
 						end: 'clamp(center 55%)',
-						scrub: 0.8,
+						scrub: true,
 						invalidateOnRefresh: true
 					}
 				});
@@ -84,7 +101,7 @@
 								bracket.offsetTop -
 								bracket.clientHeight / 2
 						},
-						{ x: 0, y: 0, duration: 1.25, ease: 'power3.out' },
+						{ x: 0, y: 0, duration: 1.25 },
 						0
 					);
 				});
@@ -336,20 +353,20 @@
 	}
 
 	.star-white {
-		top: 25%;
-		left: 24%;
+		top: 54%;
+		left: 50%;
 		width: 49%;
 	}
 
 	.star-gold {
-		top: 3%;
-		left: 42%;
+		top: -4%;
+		left: 50%;
 		width: 58%;
 	}
 
 	.star-blue {
-		top: 25%;
-		left: 0;
+		top: 26%;
+		left: -10%;
 		width: 80%;
 	}
 
@@ -362,15 +379,15 @@
 	}
 
 	.sprite-blue {
-		top: 0;
-		left: 0;
+		top: -4%;
+		left: -6%;
 		width: 49%;
 		rotate: 12deg;
 	}
 
 	.sprite-gold {
-		top: 26%;
-		left: 15%;
+		top: 34%;
+		left: 18%;
 		width: 65%;
 		rotate: -20deg;
 	}
