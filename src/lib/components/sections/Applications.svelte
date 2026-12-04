@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
+	import { gsap } from '#lib/gsap.ts';
 	import { event, figmaEventDraft } from '#lib/event.ts';
 	import horizon from '#lib/assets/space/application-horizon.svg';
 	import mobileHorizon from '#lib/assets/space/application-horizon-mobile.svg';
@@ -44,15 +44,30 @@
 			},
 			(context) => {
 				if (!context.conditions?.allowMotion) return;
-				const otters = section.querySelectorAll('.otter img');
-				if (!('IntersectionObserver' in window)) {
-					gsap.set(otters, { '--otter-peek-offset': '0%' });
-					return;
-				}
-
 				const compact = context.conditions.compact;
+
+				gsap.to(section.querySelectorAll('.otter img'), {
+					'--otter-peek-offset': '0%',
+					stagger: 0.18,
+					ease: 'power2.out',
+					scrollTrigger: {
+						trigger: section,
+						start: 'top 90%',
+						end: 'clamp(top 40%)',
+						scrub: 0.8
+					}
+				});
+
 				const brackets = section.querySelectorAll<HTMLElement>('.bracket');
-				const reveal = gsap.timeline({ paused: true });
+				const reveal = gsap.timeline({
+					scrollTrigger: {
+						trigger: scene,
+						start: 'top 85%',
+						end: 'clamp(center 55%)',
+						scrub: 0.8,
+						invalidateOnRefresh: true
+					}
+				});
 				brackets.forEach((bracket, index) => {
 					reveal.fromTo(
 						bracket,
@@ -73,42 +88,17 @@
 						0
 					);
 				});
-				if (!compact) {
-					reveal.fromTo(applicationLinks, { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.2);
-				}
-				const peek = gsap.to(otters, {
-					'--otter-peek-offset': '0%',
-					duration: 1.1,
-					stagger: 0.18,
-					ease: 'power2.out',
-					paused: true
-				});
 
-				const mobileRevealThreshold = 0.25;
-				const observer = new IntersectionObserver(
-					(entries) => {
-						for (const entry of entries) {
-							if (!entry.isIntersecting) continue;
-							if (entry.target === scene) {
-								if (compact && entry.intersectionRatio < mobileRevealThreshold) continue;
-								reveal.play();
-							} else {
-								peek.play();
-							}
-							observer.unobserve(entry.target);
-						}
-					},
-					{ threshold: compact ? [0.15, mobileRevealThreshold] : 0.15 }
-				);
-				observer.observe(scene);
-				observer.observe(section.querySelector('.otters')!);
+				reveal.fromTo(applicationLinks, { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.2);
 
-				// Keyboard navigation must never wait for the decorative reveal.
-				revealArtwork = () => reveal.progress(1).pause();
+				// Keyboard navigation must never wait for the decorative reveal:
+				revealArtwork = () => {
+					reveal.scrollTrigger?.kill(false, true);
+					reveal.progress(1);
+				};
 				if (scene.contains(document.activeElement)) revealArtwork();
 
 				return () => {
-					observer.disconnect();
 					revealArtwork = undefined;
 				};
 			},
