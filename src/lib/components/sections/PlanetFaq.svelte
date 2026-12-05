@@ -386,7 +386,7 @@
 		width: clamp(4.25rem, 9%, 8.2rem);
 	}
 
-	@media (width >= 60rem) {
+	@media (width >= 48rem) {
 		section::before {
 			position: absolute;
 			inset: 0 0 auto;
@@ -397,7 +397,9 @@
 			pointer-events: none;
 			content: '';
 		}
+	}
 
+	@media (width >= 60rem) {
 		.chevron-top,
 		.star-top {
 			display: var(--faq-top-art-display, block);

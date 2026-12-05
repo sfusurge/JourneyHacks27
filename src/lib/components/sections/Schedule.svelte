@@ -508,6 +508,17 @@
 		}
 	}
 
+	@media (48rem <= width < 60rem) {
+		section {
+			background: transparent;
+		}
+
+		.scene {
+			/* Let the shared sky show through, then match the start of the FAQ. */
+			background: linear-gradient(transparent calc(100% - 10rem), var(--schedule-faq-edge));
+		}
+	}
+
 	@media (width < 48rem) {
 		.mobile-map {
 			background: var(--mobile-schedule-faq-edge, var(--color-blue));

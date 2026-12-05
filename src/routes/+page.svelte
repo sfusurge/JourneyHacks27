@@ -52,6 +52,12 @@
 		);
 	}
 
+	@media (48rem <= width < 60rem) {
+		main {
+			--schedule-faq-edge: var(--color-indigo);
+		}
+	}
+
 	.page {
 		--desktop-scene-width: 108rem;
 		--scene-vw: 1vw;
@@ -182,7 +188,7 @@
 		display: none;
 	}
 
-	@media (width >= 60rem) {
+	@media (width >= 48rem) {
 		.intro-and-schedule {
 			position: relative;
 			isolation: isolate;
@@ -226,6 +232,12 @@
 		.desktop-sky::after {
 			inset-block-end: calc(-1 * var(--schedule-sky-height));
 			mask-image: linear-gradient(#000 calc(100% - var(--sky-fade)), transparent);
+		}
+	}
+
+	@media (48rem <= width < 60rem) {
+		.intro-and-schedule {
+			overflow: clip;
 		}
 	}
 

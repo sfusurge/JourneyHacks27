@@ -368,7 +368,7 @@
 		mask-image: linear-gradient(#000, rgb(0 0 0 / 80%) 25%, rgb(0 0 0 / 15%) 75%, transparent);
 	}
 
-	@media (width >= 60rem) {
+	@media (width >= 48rem) {
 		.atmosphere,
 		.schedule-sky-edge {
 			display: none;
