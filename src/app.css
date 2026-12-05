@@ -5,6 +5,7 @@
 	line-height: 1.5;
 	color: var(--color-white);
 	background: var(--color-space);
+	scroll-padding-top: 6rem;
 }
 
 * {

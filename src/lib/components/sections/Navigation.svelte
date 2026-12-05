@@ -1,23 +1,33 @@
 <script lang="ts">
 	import Button from '#lib/components/generic/Button.svelte';
+
+	function goToSection(event: MouseEvent) {
+		const link = event.currentTarget as HTMLAnchorElement;
+		const section = document.querySelector(link.hash);
+		if (!section) return;
+		event.preventDefault();
+		section.scrollIntoView();
+	}
 </script>
 
 <nav aria-label="Main">
-	<Button highlight fragment="apply">
-		Apply<span class="apply-arrow" aria-hidden="true">→</span>
-	</Button>
+	<div class="apply-link">
+		<Button highlight fragment="apply" onclick={goToSection}>
+			Apply<span class="apply-arrow" aria-hidden="true">→</span>
+		</Button>
+	</div>
 
 	<div class="section-links">
-		<Button fragment="about">About</Button>
-		<Button fragment="schedule">Schedule</Button>
-		<Button fragment="faq">FAQs</Button>
+		<Button fragment="about" onclick={goToSection}>About</Button>
+		<Button fragment="schedule" onclick={goToSection}>Schedule</Button>
+		<Button fragment="faq" onclick={goToSection}>FAQs</Button>
 	</div>
 </nav>
 
 <style>
 	nav {
 		--button-accent: #f9bd03;
-		position: absolute;
+		position: fixed;
 		inset: 0 0 auto;
 		z-index: 50;
 		display: flex;
@@ -25,6 +35,16 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding: 2.25rem 2.25rem 0;
+		pointer-events: none;
+	}
+
+	.apply-link,
+	.section-links {
+		pointer-events: auto;
+	}
+
+	.apply-link {
+		display: flex;
 	}
 
 	.section-links {

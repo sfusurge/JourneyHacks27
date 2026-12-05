@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { gsap } from '#lib/gsap.ts';
 	import { event } from '#lib/event.ts';
 	import medallion from '#lib/assets/brand/sfu-surge-medallion.svg';
 	import footerBracket from '#lib/assets/brackets/footer-bracket.svg';
@@ -15,9 +17,44 @@
 	import cloud from '#lib/assets/space/clouds/cloud.webp';
 	import blueStar from '#lib/assets/space/stars/blue-glowing-outline-diamond.webp';
 	import whiteStar from '#lib/assets/space/stars/white-glowing-outline-star.webp';
+
+	let footer: HTMLElement;
+
+	onMount(() => {
+		const motion = gsap.matchMedia();
+		motion.add(
+			{
+				compactLayout: '(width < 48rem)',
+				allowMotion: '(prefers-reduced-motion: no-preference)'
+			},
+			(context) => {
+				const { compactLayout, allowMotion } = context.conditions!;
+				if (!allowMotion) return;
+
+				const float = compactLayout ? 2 : 4;
+				footer.querySelectorAll('.artwork img').forEach((sprite) => {
+					gsap.fromTo(
+						sprite,
+						{ y: -float },
+						{
+							y: float,
+							duration: gsap.utils.random(2, 3),
+							delay: 1.2 + gsap.utils.random(0, 0.4),
+							ease: 'sine.inOut',
+							yoyo: true,
+							repeat: -1
+						}
+					);
+				});
+			},
+			footer
+		);
+
+		return () => motion.revert();
+	});
 </script>
 
-<footer class="footer">
+<footer class="footer" bind:this={footer}>
 	<div class="artwork" aria-hidden="true">
 		<svg class="orbit" viewBox="0 0 1260 1063" fill="none">
 			<ellipse
@@ -139,8 +176,8 @@
 	}
 
 	.blue-sprite {
-		bottom: -1%;
-		left: 23%;
+		bottom: 24%;
+		left: 10%;
 		width: 24%;
 		rotate: 28deg;
 	}
@@ -153,13 +190,13 @@
 	}
 
 	.white-star {
-		top: 31%;
-		left: 44%;
+		top: 2%;
+		left: 52%;
 		width: 17%;
 	}
 
 	.blue-star {
-		top: 8%;
+		top: -6%;
 		right: -1%;
 		width: 23%;
 		rotate: 12deg;
@@ -249,8 +286,8 @@
 		}
 
 		.blue-sprite {
-			bottom: 9%;
-			left: 23%;
+			bottom: 34%;
+			left: 8%;
 			width: 20%;
 		}
 
@@ -261,8 +298,8 @@
 		}
 
 		.white-star {
-			top: 12%;
-			left: 40%;
+			top: 0;
+			left: 52%;
 			width: 17%;
 		}
 

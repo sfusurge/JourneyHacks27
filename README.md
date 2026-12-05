@@ -13,13 +13,12 @@ npm run dev
 
 Installing dependencies sets up the pre-commit hook. It runs ESLint on staged JS, TypeScript, and Svelte files, and Prettier formats those files plus staged CSS, HTML, JSON, Markdown, and YAML. Run `npm run prepare` if you need to reinstall the hook.
 
-| Command | What it does |
-| ------- | ------------ |
-
-| `npm run lint` | Checks formatting and runs ESLint |
-| `npm run format` | Formats the project |
-| `npm run check` | Checks Svelte and TypeScript |
-| `npm run build` | Generates the static site in `build/` |
+| Command          | What it does                          |
+| ---------------- | ------------------------------------- |
+| `npm run lint`   | Checks formatting and runs ESLint     |
+| `npm run format` | Formats the project                   |
+| `npm run check`  | Checks Svelte and TypeScript          |
+| `npm run build`  | Generates the static site in `build/` |
 
 GitHub Actions runs lint, type checks, and the build on pull requests and pushes to `main`.
 

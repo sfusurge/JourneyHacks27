@@ -1,12 +1,12 @@
 <script lang="ts">
-	import AboutSection from '#lib/components/AboutSection.svelte';
+	import AboutSection from '#lib/components/sections/AboutSection.svelte';
 	import grunge from '#lib/assets/space/clouds/about-grunge.webp';
 	import grain from '#lib/assets/space/clouds/about-grain.webp';
 	import { event } from '#lib/event.ts';
 	import Navigation from '#lib/components/sections/Navigation.svelte';
 	import Hero from '#lib/components/sections/Hero.svelte';
 	import Schedule from '#lib/components/sections/Schedule.svelte';
-	import PlanetFaq from '#lib/components/PlanetFaq.svelte';
+	import PlanetFaq from '#lib/components/sections/PlanetFaq.svelte';
 	import Applications from '#lib/components/sections/Applications.svelte';
 	import Footer from '#lib/components/sections/Footer.svelte';
 </script>
