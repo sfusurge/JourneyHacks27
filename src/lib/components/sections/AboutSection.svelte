@@ -39,11 +39,12 @@
 	const streakFlight = [-439, -333] as const;
 	// The large comet's face sits this far below the top of About in the desktop frame.
 	const largeCometFace = 800;
-	// Frame 25's prototype flies the large comet in with Figma's Ease out over 1 s, and the small
-	// comet and the streak with its Ease in over 0.3 s.
+	// Frame 25's prototype flies the large comet in with Figma's Ease out and the small comet and
+	// the streak with its Ease in. The durations are slowed from the prototype's 1 s and 0.3 s so
+	// the flight reads on a scroll; change them here to retime the comets.
 	const flightTimings = {
-		slow: { property: '--comet-flight', duration: 1, ease: cubicBezier(0, 0, 0.58, 1) },
-		quick: { property: '--quick-comet-flight', duration: 0.3, ease: cubicBezier(0.42, 0, 1, 1) }
+		slow: { property: '--comet-flight', duration: 1.8, ease: cubicBezier(0, 0, 0.58, 1) },
+		quick: { property: '--quick-comet-flight', duration: 0.9, ease: cubicBezier(0.42, 0, 1, 1) }
 	} as const;
 
 	let section: HTMLElement;
