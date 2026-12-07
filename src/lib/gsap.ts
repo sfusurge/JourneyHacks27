@@ -38,3 +38,32 @@ export function floatSprites(
 	);
 	pauseOffscreen(section, between);
 }
+
+/**
+ * A CSS-style cubic-bezier ease, for matching Figma's prototype curves exactly. Figma's "Ease in"
+ * is (0.42, 0, 1, 1) and its "Ease out" is (0, 0, 0.58, 1).
+ */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+	const curve = (a: number, b: number, t: number) =>
+		3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
+	const slope = (a: number, b: number, t: number) =>
+		3 * a * (1 - t) ** 2 + 6 * (b - a) * t * (1 - t) + 3 * (1 - b) * t ** 2;
+	return (progress: number) => {
+		if (progress <= 0 || progress >= 1) return progress <= 0 ? 0 : 1;
+		// Find the curve's t for this progress along x, then read its y.
+		let t = progress;
+		for (let step = 0; step < 8; step++) {
+			const gradient = slope(x1, x2, t);
+			if (Math.abs(gradient) < 1e-6) break;
+			t -= (curve(x1, x2, t) - progress) / gradient;
+		}
+		let low = 0;
+		let high = 1;
+		for (let step = 0; step < 30 && Math.abs(curve(x1, x2, t) - progress) > 1e-6; step++) {
+			if (curve(x1, x2, t) < progress) low = t;
+			else high = t;
+			t = (low + high) / 2;
+		}
+		return curve(y1, y2, t);
+	};
+}

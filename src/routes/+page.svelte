@@ -147,6 +147,9 @@
 	.intro-scene {
 		--intro-section-background: transparent;
 		--about-overflow: visible;
+		/* Figma frame 25 starts About 320 units before the end of the 982-tall hero. Short, wide
+		   windows keep the same share of the hero's height, so About never reaches its copy. */
+		--intro-section-overlap: min(320 / 1512 * 100vw, (982 - 662) / 982 * 100svh);
 		position: relative;
 		isolation: isolate;
 		overflow: clip;

@@ -2,7 +2,7 @@
 	import desktopAtmosphere from '#lib/assets/space/clouds/about-desktop-atmosphere.webp';
 	import mobileAtmosphere from '#lib/assets/space/clouds/about-mobile-atmosphere.webp';
 	import { onMount } from 'svelte';
-	import { floatSprites, gsap } from '#lib/gsap.ts';
+	import { cubicBezier, floatSprites, gsap } from '#lib/gsap.ts';
 	import { figmaEventDraft } from '#lib/event.ts';
 	import largeComet from '#lib/assets/space/comets/about-large-comet.webp';
 	import smallComet from '#lib/assets/space/comets/about-small-comet.webp';
@@ -29,6 +29,8 @@
 		transform?: string;
 		// How far back along its trail a comet waits before it flies in, in Figma frame units.
 		flight?: readonly [x: number, y: number];
+		// Which of the prototype's two timings the comet flies in with.
+		timing?: 'slow' | 'quick';
 	};
 
 	// Figma's Flow 1 moves each comet from frame 25 into this pose (frame 27).
@@ -37,6 +39,12 @@
 	const streakFlight = [-439, -333] as const;
 	// The large comet's face sits this far below the top of About in the desktop frame.
 	const largeCometFace = 800;
+	// Frame 25's prototype flies the large comet in with Figma's Ease out over 1 s, and the small
+	// comet and the streak with its Ease in over 0.3 s.
+	const flightTimings = {
+		slow: { property: '--comet-flight', duration: 1, ease: cubicBezier(0, 0, 0.58, 1) },
+		quick: { property: '--quick-comet-flight', duration: 0.3, ease: cubicBezier(0.42, 0, 1, 1) }
+	} as const;
 
 	let section: HTMLElement;
 	const cometLayers = new Set([
@@ -108,23 +116,19 @@
 				if (desktop) {
 					// Start once the large comet's face reaches the lower part of the screen.
 					const landing = () => `top+=${(largeCometFace * section.clientWidth) / 1512} 85%`;
-					// Figma Smart Animates the comets in for one second with an ease-out curve, which
-					// sine.out follows closely. Scrolling back up sends them back along their trails.
-					gsap.fromTo(
-						artwork,
-						{ '--comet-flight': 1 },
-						{
-							'--comet-flight': 0,
-							duration: 1,
-							ease: 'sine.out',
-							scrollTrigger: {
-								trigger: section,
-								start: landing,
-								toggleActions: 'play none none reverse',
-								invalidateOnRefresh: true
-							}
+					// Each comet flies in with its own Figma timing. Scrolling back up sends them back
+					// along their trails.
+					const flying = gsap.timeline({
+						scrollTrigger: {
+							trigger: section,
+							start: landing,
+							toggleActions: 'play none none reverse',
+							invalidateOnRefresh: true
 						}
-					);
+					});
+					for (const { property, duration, ease } of Object.values(flightTimings)) {
+						flying.fromTo(artwork, { [property]: 1 }, { [property]: 0, duration, ease }, 0);
+					}
 					// Once landed, drift down with the page at about the old speed. Moving only down
 					// keeps the cropped trails flush with the left edge.
 					gsap.fromTo(
@@ -186,7 +190,8 @@
 			size: 469,
 			width: 469,
 			height: 597,
-			flight: streakFlight
+			flight: streakFlight,
+			timing: 'quick'
 		},
 		{
 			id: '462:492-12',
@@ -196,7 +201,8 @@
 			size: 638,
 			width: 638,
 			height: 857,
-			flight: largeCometFlight
+			flight: largeCometFlight,
+			timing: 'slow'
 		},
 		{
 			id: '462:501-13',
@@ -206,7 +212,8 @@
 			size: 561,
 			width: 561,
 			height: 351,
-			flight: smallCometFlight
+			flight: smallCometFlight,
+			timing: 'quick'
 		},
 
 		{
@@ -244,7 +251,8 @@
 			size: 18,
 			width: 18,
 			height: 12,
-			flight: largeCometFlight
+			flight: largeCometFlight,
+			timing: 'slow'
 		},
 		{
 			id: '462:716-19',
@@ -254,7 +262,8 @@
 			size: 18,
 			width: 18,
 			height: 12,
-			flight: largeCometFlight
+			flight: largeCometFlight,
+			timing: 'slow'
 		}
 	];
 
@@ -352,6 +361,7 @@
 				<div
 					class="layer"
 					class:flies-in={layer.flight}
+					data-timing={layer.timing}
 					style={`--x: ${layer.x}; --y: ${layer.y}; --size: ${layer.size}; transform: ${layer.transform ?? 'none'}`}
 					style:--flight-x={layer.flight?.[0]}
 					style:--flight-y={layer.flight?.[1]}
@@ -385,6 +395,8 @@
 		min-height: 86.25vw;
 		padding-block: 48.214vw 24.074vw;
 		background: var(--intro-section-background, var(--color-blue));
+		/* About overlaps the end of the hero, as in Figma. The page sets how far. */
+		margin-block-start: calc(-1 * var(--intro-section-overlap, 0px));
 		/* Land #about past the empty sky so the comets frame the copy, matching the Figma frame. */
 		scroll-margin-top: -15.75vw;
 	}
@@ -433,16 +445,22 @@
 		width: calc(var(--size) / var(--design-width) * 100%);
 	}
 
-	/* --comet-flight runs from 1 (Figma frame 25) to 0 (frame 27, the resting pose). */
+	/* Each flight runs from 1 (Figma frame 25) to 0 (frame 27, the resting pose). */
 	.flies-in {
-		translate: calc(var(--flight-x) * var(--comet-flight, 0) / var(--design-width) * 100cqw)
-			calc(var(--flight-y) * var(--comet-flight, 0) / var(--design-width) * 100cqw);
+		--flight: var(--comet-flight, 0);
+		translate: calc(var(--flight-x) * var(--flight) / var(--design-width) * 100cqw)
+			calc(var(--flight-y) * var(--flight) / var(--design-width) * 100cqw);
+	}
+
+	.flies-in[data-timing='quick'] {
+		--flight: var(--quick-comet-flight, 0);
 	}
 
 	/* Hold the comets back before hydration so they don't jump once the script runs. */
 	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
 		.desktop {
 			--comet-flight: 1;
+			--quick-comet-flight: 1;
 		}
 	}
 
@@ -477,7 +495,6 @@
 	@media (max-width: 767px) {
 		section {
 			--design-width: 402;
-			margin-block-start: calc(-1 * var(--intro-section-overlap, 0px));
 			min-height: 152.49vw;
 			padding-block: 102.239vw 16vw;
 			scroll-margin-top: 2rem;
