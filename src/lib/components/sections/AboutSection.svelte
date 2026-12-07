@@ -2,8 +2,7 @@
 	import desktopAtmosphere from '#lib/assets/space/clouds/about-desktop-atmosphere.webp';
 	import mobileAtmosphere from '#lib/assets/space/clouds/about-mobile-atmosphere.webp';
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { figmaEventDraft } from '#lib/event.ts';
 	import largeComet from '#lib/assets/space/comets/about-large-comet.webp';
 	import smallComet from '#lib/assets/space/comets/about-small-comet.webp';
@@ -51,7 +50,6 @@
 	}
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
 		const media = gsap.matchMedia(section);
 		media.add(
 			{
@@ -104,6 +102,8 @@
 						0
 					);
 				}
+
+				floatSprites(section, artwork.querySelectorAll(':has(> [data-motion="star"])'), !desktop);
 				const copyTravel = desktop ? 16 : 8;
 				timeline.fromTo(
 					section.querySelector('.copy'),

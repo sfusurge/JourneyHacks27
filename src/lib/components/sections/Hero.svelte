@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from '#lib/gsap.ts';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 
 	import wordmark from '#lib/assets/brand/journeyhacks-wordmark.svg';
 	import constellation from '#lib/assets/space/constellations/dashed-hero-constellation.webp';
@@ -50,21 +50,7 @@
 					ease: 'power3.out'
 				});
 
-				const float = compactLayout ? 2 : 4;
-				hero.querySelectorAll('.group .sprite').forEach((sprite) => {
-					gsap.fromTo(
-						sprite,
-						{ y: -float },
-						{
-							y: float,
-							duration: gsap.utils.random(2, 3),
-							delay: 1.2 + gsap.utils.random(0, 0.4),
-							ease: 'sine.inOut',
-							yoyo: true,
-							repeat: -1
-						}
-					);
-				});
+				floatSprites(hero, hero.querySelectorAll('.group .sprite'), compactLayout ?? false, 1.2);
 
 				const distance = () =>
 					Math.min(1.2, hero.clientWidth / (compactLayout ? 402 : 1512), window.innerHeight / 600);

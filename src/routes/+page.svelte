@@ -9,6 +9,11 @@
 	import PlanetFaq from '#lib/components/sections/PlanetFaq.svelte';
 	import Applications from '#lib/components/sections/Applications.svelte';
 	import Footer from '#lib/components/sections/Footer.svelte';
+	import { onMount } from 'svelte';
+
+	onMount(() => {
+		if (!location.hash) window.scrollTo(0, 0);
+	});
 </script>
 
 <svelte:head>
