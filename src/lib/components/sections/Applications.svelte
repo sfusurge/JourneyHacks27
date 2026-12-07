@@ -46,10 +46,11 @@
 	})();
 
 	// Figma frame 28 holds the brackets together as "<>" and frame 29 opens them. These are the
-	// moves between the two frames, in units of the 1512-wide frame.
+	// moves between the two frames, in units of the 1512-wide frame. The blue bracket opens 40 units
+	// further right than in Figma, so it also travels 40 more.
 	const closedBracketOffsets = [
 		[262, 20],
-		[-243, -44]
+		[-283, -44]
 	] as const;
 	// Figma's iPhone frame turns both brackets about 48° clockwise. Closed, the phone brackets keep
 	// the desktop spacing turned the same way. This is the gap between the centres of their front
@@ -477,7 +478,7 @@
 		}
 
 		.bracket-right {
-			left: calc((1013.75 + 6) / 1512 * 100%);
+			left: calc((1013.75 + 6 + 40) / 1512 * 100%);
 			width: calc(341.25 / 1512 * 100%);
 			margin-top: calc(10.5% - (104.33 + 6) / 1512 * 100%);
 		}
