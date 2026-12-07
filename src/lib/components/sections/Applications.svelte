@@ -4,10 +4,10 @@
 	import { event, figmaEventDraft } from '#lib/event.ts';
 	import horizon from '#lib/assets/space/application-horizon.svg';
 	import mobileHorizon from '#lib/assets/space/application-horizon-mobile.svg';
-	import leftBracket from '#lib/assets/brackets/left-bracket-orange-gradient.webp';
-	import rightBracket from '#lib/assets/brackets/right-bracket-blue-gradient.webp';
-	import mobileLeftBracket from '#lib/assets/brackets/left-bracket-mobile.webp';
-	import mobileRightBracket from '#lib/assets/brackets/right-bracket-mobile.webp';
+	import leftBracket from '#lib/assets/brackets/left-bracket-orange-3d.webp';
+	import rightBracket from '#lib/assets/brackets/right-bracket-blue-3d.webp';
+	import leftPhoneBracket from '#lib/assets/brackets/left-bracket-orange-3d-mobile.webp';
+	import rightPhoneBracket from '#lib/assets/brackets/right-bracket-blue-3d-mobile.webp';
 	import largeOtter from '#lib/assets/otters/peeking-otter-large.svg';
 	import smallOtter from '#lib/assets/otters/peeking-otter.svg';
 	import whiteStar from '#lib/assets/space/stars/white-glowing-outline-star.webp';
@@ -29,6 +29,33 @@
 		const month = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(date);
 		return `${month} ${day}${suffix} ${date.getUTCFullYear()}`;
 	}
+
+	// Figma's prototype opens the brackets with Smart Animate on its "Gentle" spring (mass 1,
+	// stiffness 100, damping 15) over 1.02 s. The ease samples that spring and lands exactly on 1.
+	const springDuration = 1.02;
+	const gentleSpring = (() => {
+		const omega = Math.sqrt(100);
+		const zeta = 15 / (2 * omega);
+		const damped = omega * Math.sqrt(1 - zeta * zeta);
+		const spring = (time: number) =>
+			1 -
+			Math.exp(-zeta * omega * time) *
+				(Math.cos(damped * time) + ((zeta * omega) / damped) * Math.sin(damped * time));
+		const end = spring(springDuration);
+		return (progress: number) => spring(progress * springDuration) / end;
+	})();
+
+	// Figma frame 28 holds the brackets together as "<>" and frame 29 opens them. These are the
+	// moves between the two frames, in units of the 1512-wide frame.
+	const closedBracketOffsets = [
+		[262, 20],
+		[-243, -44]
+	] as const;
+	// Figma's iPhone frame turns both brackets about 48° clockwise. Closed, the phone brackets keep
+	// the desktop spacing turned the same way. This is the gap between the centres of their front
+	// faces, in units of the 402-wide iPhone frame, with the orange bracket's width for scale.
+	const closedPhoneGap = [130.01, 143.5] as const;
+	const phoneLeftBracketWidth = 175.58;
 
 	let section: HTMLElement;
 	let scene: HTMLDivElement;
@@ -64,44 +91,65 @@
 					compact ?? false
 				);
 
-				const brackets = section.querySelectorAll<HTMLElement>('.bracket');
-				const reveal = gsap.timeline({
-					defaults: { ease: 'none' },
+				const brackets = [...section.querySelectorAll<HTMLElement>('.bracket')];
+				const links = applicationLinks.querySelectorAll<HTMLElement>('.application-link');
+				const frameUnit = () => scene.clientWidth / 1512;
+				const closedOffset = (index: number) => {
+					if (!compact) {
+						const [x, y] = closedBracketOffsets[index] ?? [0, 0];
+						return { x: x * frameUnit(), y: y * frameUnit() };
+					}
+					// On phones each bracket's left and top mark the centre of its front face. The two
+					// faces close in on the point halfway between them.
+					const [left, right] = brackets.map((bracket) => {
+						const style = getComputedStyle(bracket);
+						return [parseFloat(style.left), parseFloat(style.top)] as const;
+					});
+					if (!left || !right) return { x: 0, y: 0 };
+					const unit = (brackets[0]?.offsetWidth ?? 0) / phoneLeftBracketWidth;
+					const x = (right[0] - left[0] - closedPhoneGap[0] * unit) / 2;
+					const y = (right[1] - left[1] - closedPhoneGap[1] * unit) / 2;
+					return index === 0 ? { x, y } : { x: -x, y: -y };
+				};
+
+				// Like the prototype, the brackets spring open once instead of following the scroll.
+				// Scrolling back above the scene closes them again.
+				const opening = gsap.timeline({
+					defaults: { duration: springDuration, ease: gentleSpring },
 					scrollTrigger: {
 						trigger: scene,
-						start: 'top 85%',
-						end: 'clamp(center 55%)',
-						scrub: true,
+						start: 'center 65%',
+						toggleActions: 'play none none reverse',
 						invalidateOnRefresh: true
 					}
 				});
 				brackets.forEach((bracket, index) => {
-					reveal.fromTo(
+					opening.fromTo(
 						bracket,
-						{
-							x: () =>
-								scene.clientWidth / 2 -
-								bracket.offsetLeft -
-								bracket.clientWidth / 2 +
-								(index === 0 ? -1 : 1) * bracket.clientWidth * (compact ? 0.12 : 0.44),
-							y: () =>
-								(compact
-									? scene.clientHeight / 2
-									: applicationLinks.offsetTop + applicationLinks.clientHeight / 2) -
-								bracket.offsetTop -
-								bracket.clientHeight / 2
-						},
-						{ x: 0, y: 0, duration: 1.25 },
+						{ x: () => closedOffset(index).x, y: () => closedOffset(index).y },
+						{ x: 0, y: 0 },
 						0
 					);
 				});
 
-				reveal.fromTo(applicationLinks, { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.2);
+				// Each link slides in from the side its bracket opens towards: mentor from the left,
+				// hacker from the right.
+				links.forEach((link, index) => {
+					opening.fromTo(
+						link,
+						{
+							x: () => (index === 0 ? -1 : 1) * scene.clientWidth * (compact ? 0.12 : 0.08),
+							opacity: 0
+						},
+						{ x: 0, opacity: 1 },
+						0.1
+					);
+				});
 
 				// Keyboard navigation must never wait for the decorative reveal:
 				revealArtwork = () => {
-					reveal.scrollTrigger?.kill(false, true);
-					reveal.progress(1);
+					opening.scrollTrigger?.kill(false, true);
+					opening.progress(1);
 				};
 				if (scene.contains(document.activeElement)) revealArtwork();
 
@@ -167,13 +215,19 @@
 				{/if}
 			{/each}
 		</div>
-		<picture aria-hidden="true">
-			<source media="(width < 48rem)" srcset={mobileLeftBracket} />
-			<img class="bracket bracket-left" src={leftBracket} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={leftPhoneBracket} />
+			<img class="bracket bracket-left" src={leftBracket} alt="" loading="lazy" decoding="async" />
 		</picture>
-		<picture aria-hidden="true">
-			<source media="(width < 48rem)" srcset={mobileRightBracket} />
-			<img class="bracket bracket-right" src={rightBracket} alt="" />
+		<picture>
+			<source media="(width < 48rem)" srcset={rightPhoneBracket} />
+			<img
+				class="bracket bracket-right"
+				src={rightBracket}
+				alt=""
+				loading="lazy"
+				decoding="async"
+			/>
 		</picture>
 	</div>
 </section>
@@ -315,18 +369,8 @@
 	.bracket {
 		position: absolute;
 		z-index: 1;
-		top: 15%;
-		width: 22.4%;
 		height: auto;
 		pointer-events: none;
-	}
-
-	.bracket-left {
-		left: 5.36%;
-	}
-
-	.bracket-right {
-		right: 5%;
 	}
 
 	.decoration img {
@@ -398,29 +442,44 @@
 		white-space: nowrap;
 	}
 
+	/* Desktop sizes follow Figma frame 29, in units of the 1512-wide frame. */
 	@media (width >= 48rem) {
 		.application-links {
-			/* Center the row between the two staggered brackets. */
 			inset-block: 16% auto;
 			width: 100%;
 			aspect-ratio: 100 / 21;
-			gap: clamp(2rem, 7.7vw, 7.25rem);
+			gap: 0 calc(43 / 1512 * 100%);
 		}
 
 		.application-link {
-			width: 19.2%;
+			width: calc(308 / 1512 * 100%);
 			padding-inline: 0;
 			padding-bottom: 0.5rem;
 		}
 
+		/* The hacker link sits 28 units lower. The row centres it, so the margin is twice that. */
+		.hacker {
+			margin-top: calc(56 / 1512 * 100%);
+		}
+
+		/* Each bracket is placed from the middle of the link row: 16% down, plus half of the row's
+		   21% height. Percentage margins follow the scene's width, as the Figma units do. These links
+		   are centred, 6 units right of Figma's, and their taller boxes lift the text by 6 units, so
+		   the brackets shift the same way to keep Figma's spacing from the text. */
+		.bracket {
+			top: 16%;
+		}
+
 		.bracket-left {
-			top: 20%;
-			left: 1.6%;
+			left: calc((132.58 + 6) / 1512 * 100%);
+			width: calc(331.67 / 1512 * 100%);
+			margin-top: calc(10.5% - (175.75 + 6) / 1512 * 100%);
 		}
 
 		.bracket-right {
-			top: 11%;
-			right: 1.25%;
+			left: calc((1013.75 + 6) / 1512 * 100%);
+			width: calc(341.25 / 1512 * 100%);
+			margin-top: calc(10.5% - (104.33 + 6) / 1512 * 100%);
 		}
 	}
 
@@ -453,6 +512,9 @@
 		}
 
 		.scene {
+			/* Figma's iPhone frame is 402 wide. Narrower phones scale the brackets down; wider screens
+			   keep the 402 sizes around the centred links. */
+			--phone-unit: min(100% / 402, 0.0625rem);
 			height: 36rem;
 			margin-top: 5.75rem;
 		}
@@ -479,19 +541,21 @@
 			font-size: 1rem;
 		}
 
-		.bracket {
-			top: 0;
-			width: 47.5%;
-			max-width: 12rem;
-		}
-
+		/* Left and top put the centre of each bracket's front face where Figma's iPhone frame has it,
+		   measured from the middle of the scene and its top (the mentor link starts 137 down). The
+		   margins pull the image back by where that centre sits inside it. */
 		.bracket-left {
-			left: 2%;
+			top: calc(88.15 / 16 * 1rem);
+			left: calc(50% - 97.25 * var(--phone-unit));
+			width: calc(175.58 * var(--phone-unit));
+			margin: calc(-84.93 * var(--phone-unit)) 0 0 calc(-82.9 * var(--phone-unit));
 		}
 
 		.bracket-right {
-			top: 18.5rem;
-			right: 5%;
+			top: calc(382.15 / 16 * 1rem);
+			left: calc(50% + 86 * var(--phone-unit));
+			width: calc(173.89 * var(--phone-unit));
+			margin: calc(-84.08 * var(--phone-unit)) 0 0 calc(-82.73 * var(--phone-unit));
 		}
 
 		.stars {

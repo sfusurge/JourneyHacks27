@@ -77,6 +77,9 @@
 
 	.faq-and-apply {
 		--application-sky-depth: calc(28 * var(--scene-vw));
+		/* Above the footer, so the lower Apply bracket can hang over its matching indigo edge. */
+		position: relative;
+		z-index: 1;
 		isolation: isolate;
 	}
 
