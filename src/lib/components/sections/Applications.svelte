@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { floatSprites, gsap } from '#lib/gsap.ts';
+	import { floatSprites, gsap, pauseOffscreen } from '#lib/gsap.ts';
+	import { bracketShapes, createLiveBracket } from '#lib/brackets3d.ts';
 	import { event, figmaEventDraft } from '#lib/event.ts';
 	import horizon from '#lib/assets/space/application-horizon.svg';
 	import mobileHorizon from '#lib/assets/space/application-horizon-mobile.svg';
@@ -57,6 +58,8 @@
 	// faces, in units of the 402-wide iPhone frame, with the orange bracket's width for scale.
 	const closedPhoneGap = [130.01, 143.5] as const;
 	const phoneLeftBracketWidth = 175.58;
+	// At rest the brackets turn back and forth on Y between Figma's -30° and 30°.
+	const restingTurn = 30;
 
 	let section: HTMLElement;
 	let scene: HTMLDivElement;
@@ -147,6 +150,35 @@
 					);
 				});
 
+				// At rest, each bracket floats like the other sprites and turns on Y between -30° and
+				// 30°. The turn is drawn live with WebGL; without it the static image only floats.
+				floatSprites(section, section.querySelectorAll('.bracket-float'), compact ?? false);
+				const liveBrackets = brackets.flatMap((bracket, index) => {
+					const canvas = bracket.querySelector('canvas');
+					const shape = compact
+						? [bracketShapes.orangePhone, bracketShapes.bluePhone][index]
+						: [bracketShapes.orange, bracketShapes.blue][index];
+					const live = canvas && shape ? createLiveBracket(canvas, shape) : undefined;
+					if (!live) return [];
+					const pose = { turn: -restingTurn };
+					live.draw(pose.turn);
+					bracket.classList.add('is-live');
+					const turning = gsap.to(pose, {
+						turn: restingTurn,
+						duration: gsap.utils.random(3.2, 3.8),
+						delay: index * 0.6,
+						ease: 'sine.inOut',
+						yoyo: true,
+						repeat: -1,
+						onUpdate: () => live.draw(pose.turn)
+					});
+					return [{ bracket, live, turning }];
+				});
+				pauseOffscreen(
+					section,
+					liveBrackets.map(({ turning }) => turning)
+				);
+
 				// Keyboard navigation must never wait for the decorative reveal:
 				revealArtwork = () => {
 					opening.scrollTrigger?.kill(false, true);
@@ -156,6 +188,10 @@
 
 				return () => {
 					revealArtwork = undefined;
+					liveBrackets.forEach(({ bracket, live }) => {
+						bracket.classList.remove('is-live');
+						live.destroy();
+					});
 				};
 			},
 			section
@@ -188,7 +224,8 @@
 		</div>
 	</div>
 
-	<h2 id="apply-heading">Reach for the stars,<br />Apply now!</h2>
+	<h2 id="apply-heading">Apply Now</h2>
+	<p class="apply-subtitle">Reach for the stars above.</p>
 	<div class="scene" bind:this={scene}>
 		<div class="application-links" bind:this={applicationLinks} onfocusin={() => revealArtwork?.()}>
 			{#each applications as application (application.kind)}
@@ -216,20 +253,17 @@
 				{/if}
 			{/each}
 		</div>
-		<picture>
-			<source media="(width < 48rem)" srcset={leftPhoneBracket} />
-			<img class="bracket bracket-left" src={leftBracket} alt="" loading="lazy" decoding="async" />
-		</picture>
-		<picture>
-			<source media="(width < 48rem)" srcset={rightPhoneBracket} />
-			<img
-				class="bracket bracket-right"
-				src={rightBracket}
-				alt=""
-				loading="lazy"
-				decoding="async"
-			/>
-		</picture>
+		{#each [{ side: 'left', image: leftBracket, phoneImage: leftPhoneBracket }, { side: 'right', image: rightBracket, phoneImage: rightPhoneBracket }] as bracket (bracket.side)}
+			<div class="bracket bracket-{bracket.side}" aria-hidden="true">
+				<div class="bracket-float">
+					<picture>
+						<source media="(width < 48rem)" srcset={bracket.phoneImage} />
+						<img src={bracket.image} alt="" loading="lazy" decoding="async" />
+					</picture>
+					<canvas></canvas>
+				</div>
+			</div>
+		{/each}
 	</div>
 </section>
 
@@ -237,7 +271,8 @@
 	section {
 		position: relative;
 		isolation: isolate;
-		padding-top: clamp(11rem, 14.3vw, 16rem);
+		/* Figma frame 28 starts the "Apply Now" heading 44 units higher than the old two-line one. */
+		padding-top: calc(clamp(11rem, 14.3vw, 16rem) - 44 / 1512 * 100vw);
 		color: var(--color-white);
 	}
 
@@ -311,9 +346,20 @@
 		margin: 0;
 		padding-inline: 1rem;
 		font-family: var(--font-heading);
-		font-size: clamp(2rem, 2.78vw, 3rem);
+		font-size: clamp(3rem, 64 / 1512 * 100vw, 4.5rem);
 		font-weight: 700;
 		line-height: 1.24;
+		text-align: center;
+	}
+
+	/* Figma frame 28: GT Cinetype at 24 units, 20 units below the title. */
+	.apply-subtitle {
+		position: relative;
+		margin: calc(20 / 1512 * 100vw) 0 0;
+		padding-inline: 1rem;
+		font-family: var(--font-body);
+		font-size: clamp(1.125rem, 24 / 1512 * 100vw, 1.6875rem);
+		line-height: 1.2;
 		text-align: center;
 	}
 
@@ -321,7 +367,8 @@
 		position: relative;
 		width: min(100%, 108rem);
 		height: clamp(26rem, calc(29.17 * var(--scene-vw, 1vw)), 32rem);
-		margin: clamp(5rem, 7.6vw, 8rem) auto 0;
+		/* The new heading ends 20 units higher than the old one, so the scene keeps its place. */
+		margin: calc(clamp(5rem, 7.6vw, 8rem) + 20 / 1512 * 100vw) auto 0;
 	}
 
 	.application-links {
@@ -370,8 +417,33 @@
 	.bracket {
 		position: absolute;
 		z-index: 1;
-		height: auto;
 		pointer-events: none;
+	}
+
+	.bracket-float,
+	.bracket picture,
+	.bracket img {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.bracket-float {
+		position: relative;
+	}
+
+	/* The live canvas covers the space the bracket turns through; brackets3d.ts places it. */
+	.bracket canvas {
+		position: absolute;
+		display: none;
+	}
+
+	.bracket:global(.is-live) img {
+		visibility: hidden;
+	}
+
+	.bracket:global(.is-live) canvas {
+		display: block;
 	}
 
 	.decoration img {
@@ -472,12 +544,14 @@
 		}
 
 		.bracket-left {
+			aspect-ratio: 796 / 857;
 			left: calc((132.58 + 6) / 1512 * 100%);
 			width: calc(331.67 / 1512 * 100%);
 			margin-top: calc(10.5% - (175.75 + 6) / 1512 * 100%);
 		}
 
 		.bracket-right {
+			aspect-ratio: 819 / 814;
 			left: calc((1013.75 + 6 + 40) / 1512 * 100%);
 			width: calc(341.25 / 1512 * 100%);
 			margin-top: calc(10.5% - (104.33 + 6) / 1512 * 100%);
@@ -486,7 +560,7 @@
 
 	@media (width < 48rem) {
 		section {
-			padding-top: clamp(4.75rem, 22.9vw, 6.5rem);
+			padding-top: calc(clamp(4.75rem, 22.9vw, 6.5rem) - 0.5rem);
 		}
 
 		.horizon {
@@ -495,7 +569,12 @@
 		}
 
 		h2 {
-			font-size: 1.5rem;
+			font-size: 2rem;
+		}
+
+		.apply-subtitle {
+			margin-top: 0.5rem;
+			font-size: 1rem;
 		}
 
 		.otter-large {
@@ -546,6 +625,7 @@
 		   measured from the middle of the scene and its top (the mentor link starts 137 down). The
 		   margins pull the image back by where that centre sits inside it. */
 		.bracket-left {
+			aspect-ratio: 521 / 514;
 			top: calc(88.15 / 16 * 1rem);
 			left: calc(50% - 97.25 * var(--phone-unit));
 			width: calc(175.58 * var(--phone-unit));
@@ -553,6 +633,7 @@
 		}
 
 		.bracket-right {
+			aspect-ratio: 516 / 512;
 			top: calc(382.15 / 16 * 1rem);
 			left: calc(50% + 86 * var(--phone-unit));
 			width: calc(173.89 * var(--phone-unit));
