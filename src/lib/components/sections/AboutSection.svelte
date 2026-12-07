@@ -27,7 +27,16 @@
 		width: number;
 		height: number;
 		transform?: string;
+		// How far back along its trail a comet waits before it flies in, in Figma frame units.
+		flight?: readonly [x: number, y: number];
 	};
+
+	// Figma's Flow 1 moves each comet from frame 25 into this pose (frame 27).
+	const largeCometFlight = [-517, -390] as const;
+	const smallCometFlight = [-645, -442] as const;
+	const streakFlight = [-439, -333] as const;
+	// The large comet's face sits this far below the top of About in the desktop frame.
+	const largeCometFace = 800;
 
 	let section: HTMLElement;
 	const cometLayers = new Set([
@@ -79,27 +88,60 @@
 					}
 				});
 				// Keep placement matrices on the wrappers; only move the small raster children.
-				for (const [group, x, y] of [
-					// On mobile, move down a little while keeping the cropped trails flush left.
-					['comet', desktop ? 96 : 0, desktop ? 240 : 28],
-					['star', 0, desktop ? -120 : -48],
-					['cloud', 0, desktop ? 56 : 28]
+				// Desktop comets fly in on their own below, so only mobile drifts them here.
+				for (const [group, travel] of [
+					['comet', desktop ? 0 : 28],
+					['star', desktop ? -120 : -48],
+					['cloud', desktop ? 56 : 28]
 				] as const) {
-					const targets = artwork.querySelectorAll(`[data-motion="${group}"]`);
-					const entryOffset = desktop ? (group === 'comet' ? -0.8 : -0.5) : 0;
-					const exitOffset = desktop ? (group === 'comet' ? 0.2 : 0.5) : 1;
+					if (!travel) continue;
+					// On desktop, stars and clouds pass their Figma pose halfway through the scroll.
+					const start = desktop ? -0.5 : 0;
 					timeline.fromTo(
-						targets,
-						// Full-bleed trails must keep covering the left edge throughout their travel.
-						{
-							x: () => -x * artworkDistance(),
-							y: () => y * artworkDistance() * entryOffset
-						},
-						{
-							x: 0,
-							y: () => y * artworkDistance() * exitOffset
-						},
+						artwork.querySelectorAll(`[data-motion="${group}"]`),
+						{ y: () => travel * artworkDistance() * start },
+						{ y: () => travel * artworkDistance() * (start + 1) },
 						0
+					);
+				}
+
+				if (desktop) {
+					// Start once the large comet's face reaches the lower part of the screen.
+					const landing = () => `top+=${(largeCometFace * section.clientWidth) / 1512} 85%`;
+					// Figma Smart Animates the comets in for one second with an ease-out curve, which
+					// sine.out follows closely. Scrolling back up sends them back along their trails.
+					gsap.fromTo(
+						artwork,
+						{ '--comet-flight': 1 },
+						{
+							'--comet-flight': 0,
+							duration: 1,
+							ease: 'sine.out',
+							scrollTrigger: {
+								trigger: section,
+								start: landing,
+								toggleActions: 'play none none reverse',
+								invalidateOnRefresh: true
+							}
+						}
+					);
+					// Once landed, drift down with the page at about the old speed. Moving only down
+					// keeps the cropped trails flush with the left edge.
+					gsap.fromTo(
+						artwork.querySelectorAll('[data-motion="comet"]'),
+						{ y: 0 },
+						{
+							y: () => 120 * artworkDistance(),
+							ease: 'none',
+							force3D: false,
+							scrollTrigger: {
+								trigger: section,
+								start: landing,
+								end: 'clamp(bottom 35%)',
+								scrub: true,
+								invalidateOnRefresh: true
+							}
+						}
 					);
 				}
 
@@ -143,7 +185,8 @@
 			y: 429.94,
 			size: 469,
 			width: 469,
-			height: 597
+			height: 597,
+			flight: streakFlight
 		},
 		{
 			id: '462:492-12',
@@ -152,7 +195,8 @@
 			y: 0,
 			size: 638,
 			width: 638,
-			height: 857
+			height: 857,
+			flight: largeCometFlight
 		},
 		{
 			id: '462:501-13',
@@ -161,7 +205,8 @@
 			y: 292,
 			size: 561,
 			width: 561,
-			height: 351
+			height: 351,
+			flight: smallCometFlight
 		},
 
 		{
@@ -198,7 +243,8 @@
 			y: 760.02,
 			size: 18,
 			width: 18,
-			height: 12
+			height: 12,
+			flight: largeCometFlight
 		},
 		{
 			id: '462:716-19',
@@ -207,7 +253,8 @@
 			y: 759.52,
 			size: 18,
 			width: 18,
-			height: 12
+			height: 12,
+			flight: largeCometFlight
 		}
 	];
 
@@ -304,7 +351,10 @@
 			{#each scene.artwork as layer (layer.id)}
 				<div
 					class="layer"
+					class:flies-in={layer.flight}
 					style={`--x: ${layer.x}; --y: ${layer.y}; --size: ${layer.size}; transform: ${layer.transform ?? 'none'}`}
+					style:--flight-x={layer.flight?.[0]}
+					style:--flight-y={layer.flight?.[1]}
 				>
 					<img
 						data-motion={motionGroup(layer.src)}
@@ -381,6 +431,19 @@
 		left: calc(var(--x) / var(--design-width) * 100%);
 		top: calc(var(--y) / var(--design-width) * 100cqw);
 		width: calc(var(--size) / var(--design-width) * 100%);
+	}
+
+	/* --comet-flight runs from 1 (Figma frame 25) to 0 (frame 27, the resting pose). */
+	.flies-in {
+		translate: calc(var(--flight-x) * var(--comet-flight, 0) / var(--design-width) * 100cqw)
+			calc(var(--flight-y) * var(--comet-flight, 0) / var(--design-width) * 100cqw);
+	}
+
+	/* Hold the comets back before hydration so they don't jump once the script runs. */
+	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+		.desktop {
+			--comet-flight: 1;
+		}
 	}
 
 	.layer img {
