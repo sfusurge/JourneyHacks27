@@ -1,10 +1,10 @@
-// Live versions of the 3D Apply brackets, drawn with WebGL so they can turn in 3D.
+// Live versions of the 3D Apply brackets, drawn with WebGL so they can tilt in 3D.
 //
 // Each bracket is Figma's "3D chevron · front + back · 40 depth" object: two round-capped strokes
 // repeated on 55 parallel slices from 20 units behind to 20 units in front, tilted 12° on X and
 // seen through its container's perspective. The fragment shader casts a ray through each pixel
-// and blends the slices front to back, the same model used to render the static images. At a
-// Y rotation of -30° it draws exactly what those images show.
+// and blends the slices front to back, the same model used to render the static images. At
+// Figma's pose (X rotation 12°, Y rotation -30°) it draws exactly what those images show.
 //
 // All sizes are Figma units inside each bracket's 3D container.
 
@@ -14,9 +14,9 @@ type Vec3 = readonly [number, number, number];
 export type BracketShape = {
 	container: Vec2;
 	perspective: number;
-	/** Centre of the chevron, which it turns around, in the object's own coordinates. */
+	/** Centre of the chevron, which it tilts around, in the object's own coordinates. */
 	pivot: Vec2;
-	/** Where that centre sits in the container in Figma's pose (Y rotation -30°). */
+	/** Where that centre sits in the container in Figma's pose (X 12°, Y -30°). */
 	placed: Vec3;
 	/** Each stroke: start x, start y, angle (degrees, counterclockwise), length. */
 	lines: readonly (readonly [number, number, number, number])[];
@@ -26,7 +26,7 @@ export type BracketShape = {
 	shade: readonly [Vec3, Vec3];
 	/** The static image's box: x, y, width, height. */
 	image: readonly [number, number, number, number];
-	/** The box the bracket stays inside at every turn from -30° to 30°. */
+	/** The box the bracket stays inside at every X tilt from -30° to 30°. */
 	region: readonly [number, number, number, number];
 };
 
@@ -51,7 +51,7 @@ export const bracketShapes = {
 			[0.88, 0.75, 0.7]
 		],
 		image: [-1.417, 22.75, 331.667, 357.083],
-		region: [-19.0, 20.8, 366.1, 378.9]
+		region: [-3.4, 15.7, 335.8, 386.0]
 	},
 	blue: {
 		container: [375.0, 689.0],
@@ -72,7 +72,7 @@ export const bracketShapes = {
 			[0.75, 0.75, 0.88]
 		],
 		image: [40.75, 39.167, 341.25, 339.167],
-		region: [11.0, -7.3, 378.3, 387.5]
+		region: [33.0, -7.0, 351.8, 394.3]
 	},
 	orangePhone: {
 		container: [391.0, 500.0],
@@ -93,7 +93,7 @@ export const bracketShapes = {
 			[0.88, 0.75, 0.7]
 		],
 		image: [24.978, 74.657, 347.333, 342.667],
-		region: [6.6, 48.2, 383.4, 370.8]
+		region: [22.9, 43.7, 351.1, 376.4]
 	},
 	bluePhone: {
 		container: [375.0, 689.0],
@@ -114,7 +114,7 @@ export const bracketShapes = {
 			[0.75, 0.75, 0.88]
 		],
 		image: [9.154, -14.782, 344.0, 341.333],
-		region: [-23.6, -16.5, 385.5, 369.8]
+		region: [5.4, -20.5, 353.6, 379.9]
 	}
 } satisfies Record<string, BracketShape>;
 
@@ -232,10 +232,10 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
 	return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-/** Rotate X by 12° and Y by the given angle, as Figma composes them, in column order. */
-function poseMatrix(rotateY: number) {
-	const x = (12 * Math.PI) / 180;
-	const y = (rotateY * Math.PI) / 180;
+/** Rotate X by the given angle and Y by Figma's -30°, as Figma composes them, in column order. */
+function poseMatrix(rotateX: number) {
+	const x = (rotateX * Math.PI) / 180;
+	const y = (-30 * Math.PI) / 180;
 	const [cx, sx, cy, sy] = [Math.cos(x), Math.sin(x), Math.cos(y), Math.sin(y)];
 	// Rx · Ry, written column by column.
 	return new Float32Array([cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy]);
@@ -299,7 +299,7 @@ export function createLiveBracket(canvas: HTMLCanvasElement, shape: BracketShape
 	});
 
 	return {
-		draw(rotateY: number) {
+		draw(rotateX: number) {
 			const box = canvas.getBoundingClientRect();
 			const scale = Math.min(window.devicePixelRatio || 1, 2);
 			const width = Math.max(1, Math.round(box.width * scale));
@@ -310,7 +310,7 @@ export function createLiveBracket(canvas: HTMLCanvasElement, shape: BracketShape
 			}
 			gl.viewport(0, 0, width, height);
 			gl.uniform2f(canvasSize, width, height);
-			gl.uniformMatrix3fv(pose, false, poseMatrix(rotateY));
+			gl.uniformMatrix3fv(pose, false, poseMatrix(rotateX));
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		},
 		destroy() {

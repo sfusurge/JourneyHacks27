@@ -58,8 +58,10 @@
 	// faces, in units of the 402-wide iPhone frame, with the orange bracket's width for scale.
 	const closedPhoneGap = [130.01, 143.5] as const;
 	const phoneLeftBracketWidth = 175.58;
-	// At rest the brackets turn back and forth on Y between Figma's -30° and 30°.
-	const restingTurn = 30;
+	// At rest the brackets tilt back and forth on X between -30° and 30°. They start from Figma's
+	// 12°, the pose the static images show, which sine.inOut reaches 63.1% of the way from -30°.
+	const restingTilt = 30;
+	const figmaTiltProgress = Math.acos(1 - (2 * (12 + restingTilt)) / (2 * restingTilt)) / Math.PI;
 
 	let section: HTMLElement;
 	let scene: HTMLDivElement;
@@ -150,8 +152,8 @@
 					);
 				});
 
-				// At rest, each bracket floats like the other sprites and turns on Y between -30° and
-				// 30°. The turn is drawn live with WebGL; without it the static image only floats.
+				// At rest, each bracket floats like the other sprites and tilts on X between -30° and
+				// 30°. The tilt is drawn live with WebGL; without it the static image only floats.
 				floatSprites(section, section.querySelectorAll('.bracket-float'), compact ?? false);
 				const liveBrackets = brackets.flatMap((bracket, index) => {
 					const canvas = bracket.querySelector('canvas');
@@ -160,23 +162,27 @@
 						: [bracketShapes.orange, bracketShapes.blue][index];
 					const live = canvas && shape ? createLiveBracket(canvas, shape) : undefined;
 					if (!live) return [];
-					const pose = { turn: -restingTurn };
-					live.draw(pose.turn);
+					const pose = { tilt: -restingTilt };
+					const tilting = gsap.fromTo(
+						pose,
+						{ tilt: -restingTilt },
+						{
+							tilt: restingTilt,
+							duration: gsap.utils.random(3.2, 3.8),
+							ease: 'sine.inOut',
+							yoyo: true,
+							repeat: -1,
+							onUpdate: () => live.draw(pose.tilt)
+						}
+					);
+					tilting.progress(figmaTiltProgress);
+					live.draw(pose.tilt);
 					bracket.classList.add('is-live');
-					const turning = gsap.to(pose, {
-						turn: restingTurn,
-						duration: gsap.utils.random(3.2, 3.8),
-						delay: index * 0.6,
-						ease: 'sine.inOut',
-						yoyo: true,
-						repeat: -1,
-						onUpdate: () => live.draw(pose.turn)
-					});
-					return [{ bracket, live, turning }];
+					return [{ bracket, live, tilting }];
 				});
 				pauseOffscreen(
 					section,
-					liveBrackets.map(({ turning }) => turning)
+					liveBrackets.map(({ tilting }) => tilting)
 				);
 
 				// Keyboard navigation must never wait for the decorative reveal:
