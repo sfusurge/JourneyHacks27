@@ -69,6 +69,30 @@ export const verticalDesktopLines = new Set(
 	[41, 50, 54, 58, 59, 60, 61, 63, 65, 69, 70].map((number) => `desktop-line-${number}.svg`)
 );
 
+type StarGlow = readonly [
+	centerX: number,
+	centerY: number,
+	glowWidth: number,
+	lines: readonly number[]
+];
+
+// Desktop stars without a schedule label, and the numbered lines drawn to each one.
+// The first only meets the upper group artwork, which fades in instead of drawing.
+export const desktopUnlabeledStars: readonly StarGlow[] = [
+	[720, 647, 110, []],
+	[529, 563, 88, [48, 54]],
+	[1066, 723, 88, [68]],
+	[983, 829, 88, [66]],
+	[774, 857, 190, [50, 58]],
+	[452, 868, 70, [59, 62]],
+	[534, 947, 88, [57, 62, 63]],
+	[458, 1026, 88, [60, 63, 64]],
+	[612, 1122, 88, [51, 57]],
+	[930, 1163, 88, [44, 49, 53, 69]],
+	[789, 1192, 88, [51, 52, 53]],
+	[1042, 1366, 88, [44, 55]]
+];
+
 export const mobileOrbit: readonly Artwork[] = [
 	['mobile-ellipse-515.svg', -100.5, 292.5, 483, 0, 0, 0, 'art']
 ];
