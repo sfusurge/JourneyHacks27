@@ -141,8 +141,8 @@
 	}
 
 	.gold-sprite {
-		top: 0;
-		left: 41.07%;
+		top: -20;
+		left: 38%;
 		width: clamp(7rem, 11.44%, 13rem);
 		rotate: -22deg;
 	}
@@ -151,6 +151,7 @@
 		position: absolute;
 		right: 0;
 		bottom: 0;
+
 		width: min(54%, 61rem);
 		aspect-ratio: 816 / 445;
 	}
@@ -163,9 +164,9 @@
 
 	.blue-sprite {
 		bottom: 24%;
-		left: 10%;
+		left: 20%;
 		width: 24%;
-		rotate: 28deg;
+		rotate: 30deg;
 	}
 
 	.crescent {
@@ -176,14 +177,14 @@
 	}
 
 	.white-star {
-		top: 2%;
-		left: 52%;
+		top: 0%;
+		left: 56%;
 		width: 17%;
 	}
 
 	.blue-star {
 		top: -6%;
-		right: -1%;
+		right: -0%;
 		width: 23%;
 		rotate: 12deg;
 	}
@@ -215,7 +216,7 @@
 	}
 
 	.event-name {
-		margin-bottom: 1.25rem;
+		margin-bottom: 2.5remrem;
 	}
 
 	.credit-line,
