@@ -58,9 +58,9 @@
 	// faces, in units of the 402-wide iPhone frame, with the orange bracket's width for scale.
 	const closedPhoneGap = [130.01, 143.5] as const;
 	const phoneLeftBracketWidth = 175.58;
-	// At rest the brackets tilt back and forth on X between -30° and 30°. They start from Figma's
-	// 12°, the pose the static images show, which sine.inOut reaches 63.1% of the way from -30°.
-	const restingTilt = 30;
+	// At rest the brackets tilt back and forth on X between -15° and 15°. They start from Figma's
+	// 12°, the pose the static images show, so the live drawing takes over without a jump.
+	const restingTilt = 15;
 	const figmaTiltProgress = Math.acos(1 - (2 * (12 + restingTilt)) / (2 * restingTilt)) / Math.PI;
 
 	let section: HTMLElement;
