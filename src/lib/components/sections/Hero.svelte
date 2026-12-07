@@ -174,8 +174,10 @@
 
 	/* ---------- Desktop ---------- */
 	.constellation {
+		/* The constellation scales with the width, but the copy sits at a share of the height. On
+		   wide screens, lift it until its lowest star clears "Chase for the stars at". */
 		left: 0;
-		top: 0;
+		top: min(0px, 33.7svh - 21.25vw);
 		width: 55.1%;
 	}
 
