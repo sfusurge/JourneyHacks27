@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { onMount } from 'svelte';
 	import innerOrbit from '#lib/assets/space/orbits/inner-schedule-ring.svg';
 	import outerOrbit from '#lib/assets/space/orbits/outer-schedule-ring.svg';
@@ -103,7 +102,6 @@
 	let scene: HTMLDivElement;
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
 		const motion = gsap.matchMedia(scene);
 
 		motion.add(
@@ -122,6 +120,7 @@
 				const fadingLines = art?.querySelectorAll(
 					desktop ? '[data-kind="group"]' : '[data-kind="line"], [data-kind="group"]'
 				);
+				const frameScale = () => Math.min(1, scene.clientWidth / 1512);
 				const lights = scene.querySelectorAll(desktop ? '.star-glow' : '.timeline-star');
 				const timeline = gsap.timeline({
 					defaults: { ease: 'none' },
@@ -130,7 +129,8 @@
 						endTrigger: lastSlot ?? scene,
 						start: desktop ? 'top 68%' : phone ? 'top 45%' : 'top 80%',
 						end: desktop ? 'bottom 68%' : lastSlot ? 'top 70%' : 'bottom 55%',
-						scrub: true
+						scrub: true,
+						invalidateOnRefresh: true
 					}
 				});
 
@@ -156,6 +156,17 @@
 						{ opacity: 0 },
 						{ opacity: 1, duration: 0.32 },
 						0.6
+					);
+					timeline.fromTo(
+						'.morning-artwork > [data-kind="star"] img',
+						{ y: 60 },
+						{ y: -120, duration: 1 },
+						0
+					);
+					floatSprites(
+						scene,
+						scene.querySelectorAll('.morning-artwork > [data-kind="star"]'),
+						true
 					);
 					return;
 				}
@@ -207,7 +218,23 @@
 						{ x: 0, opacity: 1, duration: 0.3, stagger: { amount: 0.16 } },
 						0
 					);
-					timeline.to(accents, { y: -14, duration: 0.68 }, 0.32);
+
+					timeline.to(
+						accents,
+						{
+							y: (_index: number, accent: HTMLElement) =>
+								accent.closest('.schedule-chevron') ? -14 : -90 * frameScale(),
+							duration: 0.68
+						},
+						0.32
+					);
+					floatSprites(scene, art.querySelectorAll(':has(> .desktop-accent)'), false);
+					timeline.fromTo(
+						'.orbits',
+						{ y: () => -100 * frameScale() },
+						{ y: () => 100 * frameScale(), duration: 1 },
+						0
+					);
 				}
 
 				if (!desktop && lights.length) {
@@ -310,8 +337,10 @@
 
 		{#if hasDesktopMap}
 			<div class="desktop-sky" aria-hidden="true">
-				<img class="outer-orbit" src={outerOrbit} alt="" />
-				<img class="inner-orbit" src={innerOrbit} alt="" />
+				<div class="orbits">
+					<img class="outer-orbit" src={outerOrbit} alt="" />
+					<img class="inner-orbit" src={innerOrbit} alt="" />
+				</div>
 				{@render artwork(desktopConstellation, true)}
 				{@render artwork(desktopAccents, true, true)}
 				<span class="schedule-chevron">
@@ -731,6 +760,15 @@
 			.star-glow {
 				opacity: 0;
 			}
+
+			.desktop-sky [data-kind='group'] {
+				will-change: opacity;
+			}
+		}
+
+		.orbits {
+			position: absolute;
+			inset: 0;
 		}
 
 		.schedule-chevron {

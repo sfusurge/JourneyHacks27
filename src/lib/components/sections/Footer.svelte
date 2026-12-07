@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from '#lib/gsap.ts';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { event } from '#lib/event.ts';
 	import medallion from '#lib/assets/brand/sfu-surge-medallion.svg';
 	import footerBracket from '#lib/assets/brackets/footer-bracket.svg';
@@ -31,21 +31,7 @@
 				const { compactLayout, allowMotion } = context.conditions!;
 				if (!allowMotion) return;
 
-				const float = compactLayout ? 2 : 4;
-				footer.querySelectorAll('.artwork img').forEach((sprite) => {
-					gsap.fromTo(
-						sprite,
-						{ y: -float },
-						{
-							y: float,
-							duration: gsap.utils.random(2, 3),
-							delay: 1.2 + gsap.utils.random(0, 0.4),
-							ease: 'sine.inOut',
-							yoyo: true,
-							repeat: -1
-						}
-					);
-				});
+				floatSprites(footer, footer.querySelectorAll('.artwork img'), compactLayout ?? false);
 			},
 			footer
 		);

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from '#lib/gsap.ts';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { event, figmaEventDraft } from '#lib/event.ts';
 	import horizon from '#lib/assets/space/application-horizon.svg';
 	import mobileHorizon from '#lib/assets/space/application-horizon-mobile.svg';
@@ -58,21 +58,11 @@
 					}
 				});
 
-				const float = compact ? 2 : 4;
-				section.querySelectorAll('.stars img, .sprites img').forEach((sprite) => {
-					gsap.fromTo(
-						sprite,
-						{ y: -float },
-						{
-							y: float,
-							duration: gsap.utils.random(2, 3),
-							delay: 1.2 + gsap.utils.random(0, 0.4),
-							ease: 'sine.inOut',
-							yoyo: true,
-							repeat: -1
-						}
-					);
-				});
+				floatSprites(
+					section,
+					section.querySelectorAll('.stars img, .sprites img'),
+					compact ?? false
+				);
 
 				const brackets = section.querySelectorAll<HTMLElement>('.bracket');
 				const reveal = gsap.timeline({

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { gsap } from 'gsap';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { onMount } from 'svelte';
 	import leftConstellation from '#lib/assets/space/constellations/faq-left-constellation.svg';
 	import desktopConstellation from '#lib/assets/space/constellations/faq-desktop-left.svg';
@@ -45,27 +45,70 @@
 	let expandedIndex = $state<number | null>(null);
 	let announcement = $state('');
 	let animatePlanet: ((index: number, direction: number, xPercent?: number) => void) | undefined;
+	let section: HTMLElement;
 
 	onMount(() => {
-		const motion = gsap.matchMedia();
+		const motion = gsap.matchMedia(section);
 
-		motion.add('(prefers-reduced-motion: no-preference)', () => {
-			const tweenOptions = { duration: 0.42, ease: 'power2.out' };
-			const artworkTweens = planetImages.map((image) => ({
-				rotate: gsap.quickTo(image, 'rotation', tweenOptions),
-				shift: gsap.quickTo(image, 'xPercent', tweenOptions)
-			}));
+		motion.add(
+			{
+				motion: '(prefers-reduced-motion: no-preference)',
+				compact: '(width < 48rem)',
+				// Re-run at the desktop breakpoint, where some sprites gain or lose a CSS translate.
+				wide: '(width >= 60rem)'
+			},
+			({ conditions }) => {
+				if (!conditions?.motion) return;
+				const tweenOptions = { duration: 0.42, ease: 'power2.out' };
+				const artworkTweens = planetImages.map((image) => ({
+					rotate: gsap.quickTo(image, 'rotation', tweenOptions),
+					shift: gsap.quickTo(image, 'xPercent', tweenOptions)
+				}));
 
-			animatePlanet = (index, direction, xPercent = direction * 7) => {
-				const { rotate, shift } = artworkTweens[index];
-				rotate(0, direction * 24);
-				shift(0, xPercent);
-			};
+				animatePlanet = (index, direction, xPercent = direction * 7) => {
+					const { rotate, shift } = artworkTweens[index];
+					rotate(0, direction * 24);
+					shift(0, xPercent);
+				};
 
-			return () => {
-				animatePlanet = undefined;
-			};
-		});
+				const distance = () =>
+					Math.min(
+						1.2,
+						section.clientWidth / (conditions.compact ? 402 : 1512),
+						window.innerHeight / 600
+					);
+				const travel = (desktop: number, mobile: number) => () =>
+					(conditions.compact ? mobile : desktop) * distance();
+
+				gsap
+					.timeline({
+						defaults: { ease: 'none' },
+						scrollTrigger: {
+							trigger: section,
+							start: 'top bottom',
+							end: 'bottom top',
+							scrub: true,
+							invalidateOnRefresh: true
+						}
+					})
+					.fromTo('.section-art', { y: travel(-120, -40) }, { y: travel(120, 40) }, 0)
+					.fromTo('.scene', { y: travel(110, 36) }, { y: travel(-110, -36) }, 0)
+					.fromTo('.orbit-art', { y: travel(-60, -20) }, { y: travel(60, 20) }, 0)
+					.fromTo('header', { y: travel(24, 8) }, { y: travel(-24, -8) }, 0);
+
+				const sprites = section.querySelectorAll<HTMLElement>(
+					'.star-top, .outline-star, .sprite-blue, .sprite-blue-gold, .desktop-crescent, .sprite-crescent, .sprite-corner, .chevron-top, .chevron-bottom, .zigzag-bottom, .desktop-moon, .mobile-moon'
+				);
+				floatSprites(
+					section,
+					[...sprites].filter((sprite) => getComputedStyle(sprite).translate === 'none'),
+					conditions.compact ?? false
+				);
+				return () => {
+					animatePlanet = undefined;
+				};
+			}
+		);
 
 		return () => motion.revert();
 	});
@@ -87,7 +130,7 @@
 	}
 </script>
 
-<section id="faq" aria-labelledby="faq-heading">
+<section id="faq" aria-labelledby="faq-heading" bind:this={section}>
 	<div class="section-art" aria-hidden="true">
 		<img class="desktop-upper-constellation" src={upperDesktopConstellation} alt="" />
 		<img class="desktop-constellation" src={desktopConstellation} alt="" />
