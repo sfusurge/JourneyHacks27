@@ -282,18 +282,44 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
 	return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
+// Renderers that run WebGL on the CPU: Chrome's SwiftShader, Mesa's llvmpipe and softpipe, and
+// Windows' Basic Render Driver.
+const softwareRenderer = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+function rendersInSoftware(gl: WebGL2RenderingContext) {
+	// Firefox names the real renderer here. Chrome and Safari only name it through the extension.
+	let renderer = String(gl.getParameter(gl.RENDERER));
+	if (/^webkit webgl$/i.test(renderer)) {
+		const info = gl.getExtension('WEBGL_debug_renderer_info');
+		if (info) renderer = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+	}
+	return softwareRenderer.test(renderer);
+}
+
 /**
  * Draws a chevron into the canvas, which must sit in a box the size of the chevron's container.
  * The canvas only covers the area the chevron can reach at the poses in `sweep`. Returns undefined
- * when WebGL 2 is not available, so the static image can stay.
+ * when WebGL 2 is not available or only in software, so the static image can stay.
  */
 export function createLiveBracket(
 	canvas: HTMLCanvasElement,
 	shape: BracketShape,
-	sweep: { rotateX: Vec2; rotateY: Vec2 }
+	sweep: { rotateX: Vec2; rotateY: Vec2 },
+	/** Called when the canvas changes size, so the chevron can be drawn again at the new size. */
+	onResize?: () => void
 ) {
-	const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false });
+	// Without a GPU the browser runs the shader on the CPU, which costs most of every frame; the
+	// static image looks the same at rest, so it stays instead.
+	const gl = canvas.getContext('webgl2', {
+		premultipliedAlpha: true,
+		antialias: false,
+		failIfMajorPerformanceCaveat: true
+	});
 	if (!gl) return undefined;
+	if (rendersInSoftware(gl)) {
+		gl.getExtension('WEBGL_lose_context')?.loseContext();
+		return undefined;
+	}
 	const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
 	const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
 	const program = gl.createProgram();
@@ -344,12 +370,27 @@ export function createLiveBracket(
 		height: `${(rh / height) * 100}%`
 	});
 
+	// The shader runs a loop for every pixel, so cap the resolution: past 1.5 device pixels per CSS
+	// pixel the soft gradient looks the same, and a 2x screen draws 44% fewer pixels.
+	let pixelWidth = 0;
+	let pixelHeight = 0;
+	const measure = (cssWidth: number, cssHeight: number) => {
+		const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+		pixelWidth = Math.max(1, Math.round(cssWidth * scale));
+		pixelHeight = Math.max(1, Math.round(cssHeight * scale));
+	};
+	// Measured when the layout changes rather than on every draw, which would force a layout each
+	// frame. The content box ignores the container's rotation, unlike the bounding box.
+	const sizes = new ResizeObserver(([entry]) => {
+		if (!entry) return;
+		measure(entry.contentRect.width, entry.contentRect.height);
+		onResize?.();
+	});
+	sizes.observe(canvas);
+
 	return {
 		draw(pose: Pose) {
-			const scale = Math.min(window.devicePixelRatio || 1, 2);
-			// offsetWidth ignores the container's rotation, unlike the bounding box.
-			const pixelWidth = Math.max(1, Math.round(canvas.offsetWidth * scale));
-			const pixelHeight = Math.max(1, Math.round(canvas.offsetHeight * scale));
+			if (!pixelWidth) measure(canvas.offsetWidth, canvas.offsetHeight);
 			if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
 				canvas.width = pixelWidth;
 				canvas.height = pixelHeight;
@@ -360,6 +401,7 @@ export function createLiveBracket(
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		},
 		destroy() {
+			sizes.disconnect();
 			gl.getExtension('WEBGL_lose_context')?.loseContext();
 			canvas.removeAttribute('style');
 		}

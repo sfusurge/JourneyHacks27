@@ -24,3 +24,14 @@ a {
 	outline: 2px solid var(--color-gold);
 	outline-offset: 4px;
 }
+
+/* Used by floatSprites in gsap.ts. */
+@keyframes float-sprite {
+	from {
+		translate: 0 calc(-1 * var(--float));
+	}
+
+	to {
+		translate: 0 var(--float);
+	}
+}

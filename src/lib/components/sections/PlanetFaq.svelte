@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { floatSprites, gsap } from '#lib/gsap.ts';
+	import { floatSprites, gsap, ScrollTrigger } from '#lib/gsap.ts';
 	import { onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import upperDesktopConstellation from '#lib/assets/space/constellations/schedule/desktop-faq-constellation.svg';
@@ -106,6 +106,33 @@
 					section.querySelectorAll('.section-art .float'),
 					conditions.compact ?? false
 				);
+
+				// The orbits turn so slowly that 15 steps a second move a dash about a pixel at a time.
+				// A CSS animation would redraw their large, masked layers every frame, which is slow
+				// where the browser composites in software, as Firefox does on many PCs.
+				const orbits = [...section.querySelectorAll<SVGElement>('.ring')];
+				const start = performance.now();
+				const turn = () => {
+					const seconds = (performance.now() - start) / 1000;
+					for (const orbit of orbits) {
+						const period = Number(orbit.dataset.period);
+						orbit.style.rotate = `${(ringAngle + (360 * seconds) / period) % 360}deg`;
+					}
+				};
+				let timer: ReturnType<typeof setInterval> | undefined;
+				ScrollTrigger.create({
+					trigger: section,
+					start: 'top bottom',
+					end: 'bottom top',
+					onToggle: ({ isActive }) => {
+						clearInterval(timer);
+						if (isActive) timer = setInterval(turn, 1000 / 15);
+					}
+				});
+				return () => {
+					clearInterval(timer);
+					orbits.forEach((orbit) => (orbit.style.rotate = `${ringAngle}deg`));
+				};
 			}
 		);
 
@@ -129,6 +156,21 @@
 			resize.disconnect();
 			box.removeEventListener('scroll', update);
 		};
+	};
+
+	// The dashed orbits, in Figma units: the desktop group starts 300 units above the system. Each
+	// turns once every `period` seconds, starting from Figma's `ringAngle`.
+	const ringAngle = 6.15;
+	const rings = {
+		desktop: [
+			{ name: 'inner', cx: 509.1, cy: 698.1, r: 208.06, period: 90 },
+			{ name: 'middle', cx: 509.2, cy: 698.4, r: 383.5, period: 150 },
+			{ name: 'outer', cx: 540.7, cy: 633.7, r: 897.67, period: 240 }
+		],
+		phone: [
+			{ name: 'inner', cx: 201, cy: 365, r: 137, period: 90 },
+			{ name: 'middle', cx: 201, cy: 365, r: 190, period: 150 }
+		]
 	};
 </script>
 
@@ -171,15 +213,22 @@
 	</header>
 
 	<div class="system" class:waiting data-active={active} bind:this={system}>
-		<svg class="rings desktop-rings" viewBox="0 -300 1512 1600" aria-hidden="true">
-			<circle class="ring ring-inner" cx="509.1" cy="698.1" r="208.06" />
-			<circle class="ring ring-middle" cx="509.2" cy="698.4" r="383.5" />
-			<circle class="ring ring-outer" cx="540.7" cy="633.7" r="897.67" />
-		</svg>
-		<svg class="rings phone-rings" viewBox="0 0 402 600" aria-hidden="true">
-			<circle class="ring ring-inner" cx="201" cy="365" r="137" />
-			<circle class="ring ring-middle" cx="201" cy="365" r="190" />
-		</svg>
+		{#each Object.entries(rings) as [layout, layoutRings] (layout)}
+			<div class="rings {layout}-rings" aria-hidden="true">
+				{#each layoutRings as { name, cx, cy, r, period } (name)}
+					<!-- Each ring is its own box, so turning it moves a finished layer instead of
+					     repainting the whole drawing every frame. -->
+					<svg
+						class="ring ring-{name}"
+						viewBox="{-r} {-r} {2 * r} {2 * r}"
+						style="--cx: {cx}; --cy: {cy}; --r: {r}; rotate: {ringAngle}deg"
+						data-period={period}
+					>
+						<circle {r} />
+					</svg>
+				{/each}
+			</div>
+		{/each}
 
 		<svg class="filters" aria-hidden="true" width="0" height="0">
 			<!-- Roughens the swirl arms' edges like Figma's texture effect. -->
@@ -432,7 +481,6 @@
 
 	.rings {
 		position: absolute;
-		overflow: visible;
 		pointer-events: none;
 	}
 
@@ -450,13 +498,17 @@
 		position: absolute;
 	}
 
+	/* Placed in Figma units, from the top left of its group of rings. */
 	.ring {
+		position: absolute;
+		top: calc((var(--cy) - var(--r) - var(--rings-top, 0)) * var(--u));
+		left: calc((var(--cx) - var(--r)) * var(--u));
+		width: calc(2 * var(--r) * var(--u));
+		height: calc(2 * var(--r) * var(--u));
+		overflow: visible;
 		fill: none;
 		stroke: rgb(169 193 255 / 0.45);
 		stroke-linecap: round;
-		transform-box: fill-box;
-		transform-origin: center;
-		rotate: 6.15deg;
 	}
 
 	.ring-inner {
@@ -955,6 +1007,7 @@
 		}
 
 		.desktop-rings {
+			--rings-top: -300;
 			inset: calc(-300 * var(--u)) auto auto 0;
 			display: block;
 			width: calc(1512 * var(--u));
@@ -1003,27 +1056,9 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.ring-inner {
-			animation: ring-turn 90s linear infinite;
-		}
-
-		.ring-middle {
-			animation: ring-turn 150s linear infinite;
-		}
-
-		.ring-outer {
-			animation: ring-turn 240s linear infinite;
-		}
-
 		.waiting .active :is(.answer-art, .arms),
 		.waiting .answer.active {
 			animation-play-state: paused;
-		}
-	}
-
-	@keyframes ring-turn {
-		to {
-			rotate: 366.15deg;
 		}
 	}
 

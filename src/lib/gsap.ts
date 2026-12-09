@@ -15,28 +15,34 @@ export function pauseOffscreen(section: Element, animations: gsap.core.Animation
 	});
 }
 
+/**
+ * Bobs each sprite up and down forever. It is a CSS animation rather than a tween, so the browser's
+ * compositor moves the sprites: no style recalculation, layout or paint on the main thread each
+ * frame. gsap.set records the styles, so reverting the surrounding context removes them.
+ */
 export function floatSprites(
 	section: Element,
 	sprites: Iterable<Element>,
 	compact: boolean,
 	startDelay = 0
 ) {
-	const float = compact ? 2 : 4;
-	const between = [...sprites].map((sprite) =>
-		gsap.fromTo(
-			sprite,
-			{ translate: `0px ${-float}px` },
-			{
-				translate: `0px ${float}px`,
-				duration: gsap.utils.random(2, 3),
-				delay: startDelay + gsap.utils.random(0, 0.4),
-				ease: 'sine.inOut',
-				yoyo: true,
-				repeat: -1
-			}
-		)
-	);
-	pauseOffscreen(section, between);
+	const between = [...sprites] as HTMLElement[];
+	if (!between.length) return;
+	gsap.set(between, {
+		'--float': `${compact ? 2 : 4}px`,
+		// sine.inOut, as a CSS curve. Paused until the section is on screen.
+		animation: () =>
+			`float-sprite ${gsap.utils.random(2, 3).toFixed(2)}s ${(startDelay + gsap.utils.random(0, 0.4)).toFixed(2)}s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate both paused`
+	});
+	ScrollTrigger.create({
+		trigger: section,
+		start: 'top bottom',
+		end: 'bottom top',
+		onToggle: ({ isActive }) =>
+			between.forEach(
+				(sprite) => (sprite.style.animationPlayState = isActive ? 'running' : 'paused')
+			)
+	});
 }
 
 /**

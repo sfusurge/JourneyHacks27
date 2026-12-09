@@ -219,19 +219,30 @@
 					const turnsY = compact
 						? [figmaPose.rotateY, figmaPose.rotateY]
 						: [chevron.rest.rotateY, chevron.hover.rotateY];
-					const live = createLiveBracket(canvas, chevron.shape, {
-						rotateX: [-restingTilt, restingTilt],
-						rotateY: [Math.min(...turnsY), Math.max(...turnsY)] as const
-					});
+					const live = createLiveBracket(
+						canvas,
+						chevron.shape,
+						{
+							rotateX: [-restingTilt, restingTilt],
+							rotateY: [Math.min(...turnsY), Math.max(...turnsY)] as const
+						},
+						() => void (track.dirty = true)
+					);
 					if (!live) return [];
 					element.classList.add('is-live');
 					const track = {
 						chevron,
 						element,
+						canvas,
 						live,
 						tilt: { x: figmaPose.rotateX },
 						travel: { progress: 0 },
-						dirty: true
+						// Draw on the next frame: for the first frame, a resize or a step of the travel.
+						dirty: true,
+						// Draw when the next tilt frame is due: the slow tilt is drawn less often.
+						tilted: false,
+						drawnAt: -Infinity,
+						onScreen: false
 					};
 					const tilting = gsap.fromTo(
 						track.tilt,
@@ -242,7 +253,7 @@
 							ease: 'sine.inOut',
 							yoyo: true,
 							repeat: -1,
-							onUpdate: () => void (track.dirty = true)
+							onUpdate: () => void (track.tilted = true)
 						}
 					);
 					tilting.progress(figmaTiltProgress);
@@ -255,11 +266,15 @@
 				);
 
 				const lerp = (from: number, to: number, progress: number) => from + (to - from) * progress;
-				const render = () => {
-					const unit = stage.clientWidth / 1512;
+				// Every redraw runs the chevron shader for each pixel of its canvas. The idle tilt
+				// turns at most a few degrees a second, so 30 frames a second look as smooth as 60.
+				const tiltFrame = 1 / 30;
+				const render = (time: number) => {
+					let unit: number | undefined;
 					for (const track of tracks) {
-						if (!track.dirty) continue;
-						track.dirty = false;
+						if (!track.dirty && !(track.tilted && time - track.drawnAt >= tiltFrame)) continue;
+						track.dirty = track.tilted = false;
+						track.drawnAt = time;
 						const { chevron, travel } = track;
 						const progress = compact ? 0 : travel.progress;
 						const rotateY = lerp(chevron.rest.rotateY, chevron.hover.rotateY, progress);
@@ -277,6 +292,8 @@
 								t ** 3 * p3[axis];
 							const turn = lerp(chevron.rest.turn, chevron.hover.turn, progress);
 							const [localX, localY] = localCentre(chevron, rotateY);
+							// Read only while travelling, so an idle frame never forces a layout.
+							unit ??= stage.clientWidth / 1512;
 							track.element.style.transform = `translate(${curve(0) * unit}px, ${below(curve(1)) * unit}px) rotate(${turn}deg) scale(1, -1) translate(${-localX * unit}px, ${-localY * unit}px)`;
 						} else {
 							track.element.style.removeProperty('transform');
@@ -284,9 +301,16 @@
 						track.live.draw({ rotateX: track.tilt.x, rotateY });
 					}
 				};
-				gsap.ticker.add(render);
-				const markDirty = () => tracks.forEach((track) => (track.dirty = true));
-				window.addEventListener('resize', markDirty);
+				// Only run the render loop while a chevron's canvas is on screen.
+				const visibility = new IntersectionObserver((entries) => {
+					for (const entry of entries) {
+						const track = tracks.find(({ canvas }) => canvas === entry.target);
+						if (track) track.onScreen = entry.isIntersecting;
+					}
+					if (tracks.some(({ onScreen }) => onScreen)) gsap.ticker.add(render);
+					else gsap.ticker.remove(render);
+				});
+				tracks.forEach(({ canvas }) => visibility.observe(canvas));
 
 				if (!compact) {
 					const mentor = stage.querySelector<HTMLElement>('.application.mentor');
@@ -350,8 +374,8 @@
 
 				return () => {
 					setActive = undefined;
+					visibility.disconnect();
 					gsap.ticker.remove(render);
-					window.removeEventListener('resize', markDirty);
 					tracks.forEach(({ element, live }) => {
 						element.classList.remove('is-live');
 						element.style.removeProperty('transform');
