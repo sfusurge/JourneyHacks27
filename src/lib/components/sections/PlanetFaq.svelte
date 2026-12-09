@@ -533,13 +533,31 @@
 		fill: var(--color-indigo);
 	}
 
-	/* Figma frame 1423:4979: a small planet with three arms grows until the arms tuck behind it. */
+	/*
+	 * Figma frame 1423:4979: a small planet with three arms grows until the arms tuck behind it. The
+	 * planet and its arms also spin clockwise as they grow, slowing to rest as the circle fills out.
+	 * Change the spin's turns in `planet-spin` and its speed in the second duration below.
+	 */
 	.active .answer-art {
-		animation: planet-grow 1.15s both;
+		animation:
+			planet-grow 1.15s both,
+			planet-spin 1s both cubic-bezier(0.25, 0.55, 0.35, 1);
 	}
 
 	.active .arms {
-		animation: arms-grow 1.15s both;
+		animation:
+			arms-grow 1.15s both,
+			planet-spin 1s both cubic-bezier(0.25, 0.55, 0.35, 1);
+	}
+
+	@keyframes planet-spin {
+		from {
+			rotate: -450deg;
+		}
+
+		to {
+			rotate: 0deg;
+		}
 	}
 
 	@keyframes planet-grow {
