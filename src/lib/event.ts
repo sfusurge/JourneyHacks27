@@ -14,10 +14,10 @@ export const figmaEventDraft = {
 	venue: 'Simon Fraser University, Burnaby campus',
 	timeZone: 'America/Vancouver',
 	applicationsOpen: '2026-12-09',
-	// The Apply mockup shows these dates without clarifying whether they are deadlines.
+	// The Apply mockup shows these as deadlines at 11:59 PM: "By Dec. 20th @ 11:59PM".
 	applicationLabelDates: {
-		mentor: '2026-12-20',
-		hacker: '2026-12-21'
+		hacker: '2026-12-20',
+		mentor: '2026-12-21'
 	},
 	description:
 		'JourneyHacks is a 12-hour hackathon where new learners and project creators come together to learn, connect, and kick-start strong project ideas.',

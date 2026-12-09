@@ -1,38 +1,77 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { floatSprites, gsap, pauseOffscreen } from '#lib/gsap.ts';
-	import { bracketShapes, createLiveBracket } from '#lib/brackets3d.ts';
+	import { cubicBezier, floatSprites, gsap, pauseOffscreen } from '#lib/gsap.ts';
+	import {
+		bracketShapes,
+		chevronCentre,
+		createLiveBracket,
+		figmaPose,
+		type BracketShape
+	} from '#lib/brackets3d.ts';
 	import { event, figmaEventDraft } from '#lib/event.ts';
 	import horizon from '#lib/assets/space/application-horizon.svg';
 	import mobileHorizon from '#lib/assets/space/application-horizon-mobile.svg';
-	import leftBracket from '#lib/assets/brackets/left-bracket-orange-3d.webp';
-	import rightBracket from '#lib/assets/brackets/right-bracket-blue-3d.webp';
-	import leftPhoneBracket from '#lib/assets/brackets/left-bracket-orange-3d-mobile.webp';
-	import rightPhoneBracket from '#lib/assets/brackets/right-bracket-blue-3d-mobile.webp';
+	import orangeChevron from '#lib/assets/brackets/left-bracket-orange-3d.webp';
+	import blueChevron from '#lib/assets/brackets/right-bracket-blue-3d.webp';
 	import largeOtter from '#lib/assets/otters/peeking-otter-large.svg';
 	import smallOtter from '#lib/assets/otters/peeking-otter.svg';
-	import whiteStar from '#lib/assets/space/stars/white-glowing-outline-star.webp';
-	import goldStar from '#lib/assets/space/stars/gold-glowing-outline-star.webp';
-	import blueStar from '#lib/assets/space/stars/blue-glowing-outline-diamond.webp';
+	import whiteStar from '#lib/assets/space/stars/white-glowing-diamond.webp';
+	import goldStar from '#lib/assets/space/stars/apply-gold-outline-star.webp';
+	import blueStar from '#lib/assets/space/stars/apply-blue-outline-star.webp';
 	import blueSprite from '#lib/assets/sprites/blue-four-point-sprite.webp';
 	import goldSprite from '#lib/assets/sprites/blue-gold-four-point-sprite.webp';
 	import crescent from '#lib/assets/sprites/iridescent-crescent-sprite.webp';
 
-	const applications = [
-		{ kind: 'mentor', label: 'Mentor apps', url: event.applicationLinks.mentor.trim() },
-		{ kind: 'hacker', label: 'Hacker apps', url: event.applicationLinks.hacker.trim() }
-	] as const;
+	type Point = readonly [number, number];
+	type Kind = 'hacker' | 'mentor';
 
-	function formatDate(value: string) {
+	// Every desktop position below comes from Figma frame 34 (1512 wide) and is measured in its
+	// units. The section starts where the hill's artwork does, 333.3 units down the frame.
+	const sectionTop = 333.3;
+	const below = (y: number) => y - sectionTop;
+
+	// Phones have no Figma frame. They use a 402-wide frame, like the iPhone frames of the other
+	// sections, and shrink each group of sprites around a new centre.
+	const phoneGroup =
+		(from: Point, to: Point, scale: number) => (x: number, y: number, width: number) =>
+			[to[0] + (x - from[0]) * scale, to[1] + (below(y) - from[1]) * scale, width * scale] as const;
+	const phoneSprites = phoneGroup([1290, 470], [350, 168], 0.3);
+	const phoneStars = phoneGroup([185, 706], [78, 556], 0.38);
+
+	/** Centre, clockwise rotation (degrees) and width of each sprite, back to front, as in Figma. */
+	const decorations = [
+		{ name: 'sprite-gold', src: goldSprite, at: [1336.1, 893.8, 0, 236.7], phone: phoneSprites },
+		{ name: 'sprite-blue', src: blueSprite, at: [1240.1, 702.2, 334, 230.1], phone: phoneSprites },
+		{ name: 'star-white', src: whiteStar, at: [233.2, 1044.2, -0.7, 136.8], phone: phoneStars },
+		{ name: 'star-gold', src: goldStar, at: [139.8, 919.8, 56, 145.9], phone: phoneStars },
+		{ name: 'star-blue', src: blueStar, at: [181.5, 1145.3, 49, 226.1], phone: phoneStars },
+		{ name: 'crescent', src: crescent, at: [1317.1, 748, 53.3, 167.7], phone: phoneSprites }
+	].map(({ name, src, at: [x, y, rotate, width], phone }) => {
+		const [phoneX, phoneY, phoneWidth] = phone(x, y, width);
+		return {
+			name,
+			src,
+			style: `--x: ${x}; --y: ${below(y)}; --width: ${width}; --rotate: ${rotate}deg; --phone-x: ${phoneX}; --phone-y: ${phoneY}; --phone-width: ${phoneWidth}`
+		};
+	});
+
+	function formatDeadline(value: string) {
 		const date = new Date(`${value}T00:00:00Z`);
 		const day = date.getUTCDate();
 		const suffix = day >= 11 && day <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][day % 10] ?? 'th');
 		const month = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(date);
-		return `${month} ${day}${suffix} ${date.getUTCFullYear()}`;
+		return `By ${month}. ${day}${suffix} @ 11:59PM`;
 	}
 
-	// Figma's prototype opens the brackets with Smart Animate on its "Gentle" spring (mass 1,
-	// stiffness 100, damping 15) over 1.02 s. The ease samples that spring and lands exactly on 1.
+	// The hacker button is on top in Figma, so it comes first. Both are the same 704 × 174 pill;
+	// the mentor one is drawn at 0.6299 of that size until it is hovered.
+	const applications = [
+		{ kind: 'hacker', title: 'Apply as Hacker', url: event.applicationLinks.hacker.trim() },
+		{ kind: 'mentor', title: 'Apply as Mentor', url: event.applicationLinks.mentor.trim() }
+	] as const;
+
+	// Figma's "Gentle" spring (mass 1, stiffness 100, damping 15) over 1.02 s, sampled so it lands
+	// exactly on 1. The mentor button grows with it.
 	const springDuration = 1.02;
 	const gentleSpring = (() => {
 		const omega = Math.sqrt(100);
@@ -46,27 +85,103 @@
 		return (progress: number) => spring(progress * springDuration) / end;
 	})();
 
-	// Figma frame 28 holds the brackets together as "<>" and frame 29 opens them. These are the
-	// moves between the two frames, in units of the 1512-wide frame. The blue bracket opens 40 units
-	// further right than in Figma, so it also travels 40 more.
-	const closedBracketOffsets = [
-		[262, 20],
-		[-283, -44]
-	] as const;
-	// Figma's iPhone frame turns both brackets about 48° clockwise. Closed, the phone brackets keep
-	// the desktop spacing turned the same way. This is the gap between the centres of their front
-	// faces, in units of the 402-wide iPhone frame, with the orange bracket's width for scale.
-	const closedPhoneGap = [130.01, 143.5] as const;
-	const phoneLeftBracketWidth = 175.58;
-	// At rest the brackets tilt back and forth on X between -15° and 15°. They start from Figma's
+	// Figma's motion turns the chevrons with ease-in-out (0.5, 0, 0.5, 1) over about a second.
+	const travelDuration = 1.05;
+	const travelEase = cubicBezier(0.5, 0, 0.5, 1);
+	const fadeDuration = 0.4;
+
+	// At rest the chevrons tilt back and forth on X between -15° and 15°. They start from Figma's
 	// 12°, the pose the static images show, so the live drawing takes over without a jump.
 	const restingTilt = 15;
-	const figmaTiltProgress = Math.acos(1 - (2 * (12 + restingTilt)) / (2 * restingTilt)) / Math.PI;
+	const figmaTiltProgress =
+		Math.acos(1 - (2 * (figmaPose.rotateX + restingTilt)) / (2 * restingTilt)) / Math.PI;
+
+	/**
+	 * Where a chevron's middle sits in the frame (`centre`), how far its container is turned
+	 * (`turn`, degrees; the container is also mirrored), and the chevron's own Y turn (`rotateY`).
+	 * Figma turns the orange chevron the other way over when the hacker button is hovered. Mirrored,
+	 * that is the same as turning it to -150° on Y, so it can get there by turning smoothly in 3D.
+	 */
+	type Placement = { centre: Point; turn: number; rotateY: number };
+	type Chevron = {
+		kind: Kind;
+		shape: BracketShape;
+		/** Figma draws the orange chevron at 391 wide and shrinks its container to 225.71. */
+		scale: number;
+		image: string;
+		rest: Placement;
+		hover: Placement;
+		/** The two middle points of the curve the chevron travels along, in frame units. */
+		path: readonly [Point, Point];
+		phone: Placement & { size: number };
+	};
+	const chevrons: Chevron[] = [
+		{
+			kind: 'mentor',
+			shape: bracketShapes.blue,
+			scale: 1,
+			image: blueChevron,
+			rest: { centre: [1160.6, 1266.9], turn: -139.91, rotateY: figmaPose.rotateY },
+			hover: { centre: [827.6, 1279.2], turn: -97.83, rotateY: 30 },
+			path: [
+				[1135, 1420],
+				[900, 1420]
+			],
+			phone: { centre: [318, 498], turn: -139.91, rotateY: figmaPose.rotateY, size: 0.4 }
+		},
+		{
+			kind: 'hacker',
+			shape: bracketShapes.orange,
+			scale: 225.7063 / 391,
+			image: orangeChevron,
+			rest: { centre: [384.9, 661.5], turn: -115.02, rotateY: figmaPose.rotateY },
+			hover: { centre: [722.9, 1123.1], turn: -64.98, rotateY: -150 },
+			path: [
+				[200, 830],
+				[420, 1215]
+			],
+			phone: { centre: [64, 150], turn: -115.02, rotateY: figmaPose.rotateY, size: 0.42 }
+		}
+	];
+
+	/** The chevron's middle in its container, in the container's units. */
+	const localCentre = (chevron: Chevron, rotateY: number) =>
+		chevronCentre(chevron.shape, { rotateX: figmaPose.rotateX, rotateY }).map(
+			(value) => value * chevron.scale
+		) as unknown as Point;
+
+	function chevronStyle(chevron: Chevron) {
+		const [width, height] = chevron.shape.container.map((value) => value * chevron.scale);
+		const [left, top, imageWidth, imageHeight] = chevron.shape.image;
+		const [containerWidth, containerHeight] = chevron.shape.container;
+		const place = (prefix: string, { centre, turn, rotateY }: Placement, top: number, size = 1) => {
+			const [x, y] = localCentre(chevron, rotateY);
+			return `--${prefix}x: ${centre[0]}; --${prefix}y: ${centre[1] - top}; --${prefix}turn: ${turn}deg; --${prefix}size: ${size}; --${prefix}local-x: ${x}; --${prefix}local-y: ${y};`;
+		};
+		return [
+			`--width: ${width}; --height: ${height};`,
+			place('', chevron.rest, sectionTop),
+			place('phone-', chevron.phone, 0, chevron.phone.size),
+			`--image-left: ${(left / containerWidth) * 100}%; --image-top: ${(top / containerHeight) * 100}%;`,
+			`--image-width: ${(imageWidth / containerWidth) * 100}%; --image-height: ${(imageHeight / containerHeight) * 100}%;`
+		].join(' ');
+	}
 
 	let section: HTMLElement;
-	let scene: HTMLDivElement;
-	let applicationLinks: HTMLDivElement;
-	let revealArtwork: (() => void) | undefined;
+	let stage: HTMLDivElement;
+	let hovered = $state<Kind | null>(null);
+	let focused = $state<Kind | null>(null);
+	let active = $derived(hovered ?? focused);
+	let setActive: ((kind: Kind | null) => void) | undefined;
+	$effect(() => {
+		// Read the state first, so the effect reruns whenever it changes.
+		const kind = active;
+		setActive?.(kind);
+	});
+	// A tap would start and end a hover at once, so only a mouse or pen hovers.
+	const hover = (event: PointerEvent, kind: Kind | null) => {
+		if (event.pointerType !== 'touch') hovered = kind;
+	};
 
 	onMount(() => {
 		const motion = gsap.matchMedia();
@@ -77,7 +192,7 @@
 			},
 			(context) => {
 				if (!context.conditions?.allowMotion) return;
-				const compact = context.conditions.compact;
+				const compact = context.conditions.compact ?? false;
 
 				gsap.to(section.querySelectorAll('.otter img'), {
 					'--otter-peek-offset': '0%',
@@ -90,112 +205,149 @@
 						scrub: true
 					}
 				});
+				floatSprites(section, section.querySelectorAll('.decoration img'), compact);
+				floatSprites(section, section.querySelectorAll('.chevron-float'), compact);
 
-				floatSprites(
-					section,
-					section.querySelectorAll('.stars img, .sprites img'),
-					compact ?? false
-				);
-
-				const brackets = [...section.querySelectorAll<HTMLElement>('.bracket')];
-				const links = applicationLinks.querySelectorAll<HTMLElement>('.application-link');
-				const frameUnit = () => scene.clientWidth / 1512;
-				const closedOffset = (index: number) => {
-					if (!compact) {
-						const [x, y] = closedBracketOffsets[index] ?? [0, 0];
-						return { x: x * frameUnit(), y: y * frameUnit() };
-					}
-					// On phones each bracket's left and top mark the centre of its front face. The two
-					// faces close in on the point halfway between them.
-					const [left, right] = brackets.map((bracket) => {
-						const style = getComputedStyle(bracket);
-						return [parseFloat(style.left), parseFloat(style.top)] as const;
+				// Each chevron tilts on X and is drawn live with WebGL; without it the static image
+				// stays. On desktop it can also travel to its button and turn on Y on the way.
+				const tracks = chevrons.flatMap((chevron) => {
+					const element = stage.querySelector<HTMLElement>(`.chevron.${chevron.kind}`);
+					const canvas = element?.querySelector('canvas');
+					if (!element || !canvas) return [];
+					const turnsY = compact
+						? [figmaPose.rotateY, figmaPose.rotateY]
+						: [chevron.rest.rotateY, chevron.hover.rotateY];
+					const live = createLiveBracket(canvas, chevron.shape, {
+						rotateX: [-restingTilt, restingTilt],
+						rotateY: [Math.min(...turnsY), Math.max(...turnsY)] as const
 					});
-					if (!left || !right) return { x: 0, y: 0 };
-					const unit = (brackets[0]?.offsetWidth ?? 0) / phoneLeftBracketWidth;
-					const x = (right[0] - left[0] - closedPhoneGap[0] * unit) / 2;
-					const y = (right[1] - left[1] - closedPhoneGap[1] * unit) / 2;
-					return index === 0 ? { x, y } : { x: -x, y: -y };
-				};
-
-				// Like the prototype, the brackets spring open once instead of following the scroll.
-				// Scrolling back above the scene closes them again.
-				const opening = gsap.timeline({
-					defaults: { duration: springDuration, ease: gentleSpring },
-					scrollTrigger: {
-						trigger: scene,
-						start: 'center 65%',
-						toggleActions: 'play none none reverse',
-						invalidateOnRefresh: true
-					}
-				});
-				brackets.forEach((bracket, index) => {
-					opening.fromTo(
-						bracket,
-						{ x: () => closedOffset(index).x, y: () => closedOffset(index).y },
-						{ x: 0, y: 0 },
-						0
-					);
-				});
-
-				// Each link slides in from the side its bracket opens towards: mentor from the left,
-				// hacker from the right.
-				links.forEach((link, index) => {
-					opening.fromTo(
-						link,
-						{
-							x: () => (index === 0 ? -1 : 1) * scene.clientWidth * (compact ? 0.12 : 0.08),
-							opacity: 0
-						},
-						{ x: 0, opacity: 1 },
-						0.1
-					);
-				});
-
-				// At rest, each bracket floats like the other sprites and tilts on X between -30° and
-				// 30°. The tilt is drawn live with WebGL; without it the static image only floats.
-				floatSprites(section, section.querySelectorAll('.bracket-float'), compact ?? false);
-				const liveBrackets = brackets.flatMap((bracket, index) => {
-					const canvas = bracket.querySelector('canvas');
-					const shape = compact
-						? [bracketShapes.orangePhone, bracketShapes.bluePhone][index]
-						: [bracketShapes.orange, bracketShapes.blue][index];
-					const live = canvas && shape ? createLiveBracket(canvas, shape) : undefined;
 					if (!live) return [];
-					const pose = { tilt: -restingTilt };
+					element.classList.add('is-live');
+					const track = {
+						chevron,
+						element,
+						live,
+						tilt: { x: figmaPose.rotateX },
+						travel: { progress: 0 },
+						dirty: true
+					};
 					const tilting = gsap.fromTo(
-						pose,
-						{ tilt: -restingTilt },
+						track.tilt,
+						{ x: -restingTilt },
 						{
-							tilt: restingTilt,
+							x: restingTilt,
 							duration: gsap.utils.random(3.2, 3.8),
 							ease: 'sine.inOut',
 							yoyo: true,
 							repeat: -1,
-							onUpdate: () => live.draw(pose.tilt)
+							onUpdate: () => void (track.dirty = true)
 						}
 					);
 					tilting.progress(figmaTiltProgress);
-					live.draw(pose.tilt);
-					bracket.classList.add('is-live');
-					return [{ bracket, live, tilting }];
+					// Keep the same object: the tilt marks it for redrawing.
+					return [Object.assign(track, { tilting })];
 				});
 				pauseOffscreen(
 					section,
-					liveBrackets.map(({ tilting }) => tilting)
+					tracks.map(({ tilting }) => tilting)
 				);
 
-				// Keyboard navigation must never wait for the decorative reveal:
-				revealArtwork = () => {
-					opening.scrollTrigger?.kill(false, true);
-					opening.progress(1);
+				const lerp = (from: number, to: number, progress: number) => from + (to - from) * progress;
+				const render = () => {
+					const unit = stage.clientWidth / 1512;
+					for (const track of tracks) {
+						if (!track.dirty) continue;
+						track.dirty = false;
+						const { chevron, travel } = track;
+						const progress = compact ? 0 : travel.progress;
+						const rotateY = lerp(chevron.rest.rotateY, chevron.hover.rotateY, progress);
+						if (progress > 0) {
+							// The middle of the chevron follows a cubic curve, and the container turns
+							// around it, so the chevron's middle stays on the curve as it turns.
+							const [p0, p3] = [chevron.rest.centre, chevron.hover.centre];
+							const [p1, p2] = chevron.path;
+							const t = progress,
+								s = 1 - t;
+							const curve = (axis: 0 | 1) =>
+								s ** 3 * p0[axis] +
+								3 * s * s * t * p1[axis] +
+								3 * s * t * t * p2[axis] +
+								t ** 3 * p3[axis];
+							const turn = lerp(chevron.rest.turn, chevron.hover.turn, progress);
+							const [localX, localY] = localCentre(chevron, rotateY);
+							track.element.style.transform = `translate(${curve(0) * unit}px, ${below(curve(1)) * unit}px) rotate(${turn}deg) scale(1, -1) translate(${-localX * unit}px, ${-localY * unit}px)`;
+						} else {
+							track.element.style.removeProperty('transform');
+						}
+						track.live.draw({ rotateX: track.tilt.x, rotateY });
+					}
 				};
-				if (scene.contains(document.activeElement)) revealArtwork();
+				gsap.ticker.add(render);
+				const markDirty = () => tracks.forEach((track) => (track.dirty = true));
+				window.addEventListener('resize', markDirty);
+
+				if (!compact) {
+					const mentor = stage.querySelector<HTMLElement>('.application.mentor');
+					const subtitle = stage.querySelector<HTMLElement>('.subtitle');
+					const decoration = section.querySelector<HTMLElement>('.decoration');
+					const fades = (kind: Kind | null) => ({
+						hacker: kind === 'mentor',
+						mentor: kind === 'hacker',
+						subtitle: kind === 'mentor',
+						decoration: kind !== null
+					});
+					const fading = {
+						hacker: [
+							stage.querySelector('.application.hacker'),
+							stage.querySelector('.chevron.hacker')
+						],
+						mentor: [mentor, stage.querySelector('.chevron.mentor')],
+						subtitle: [subtitle],
+						decoration: [decoration]
+					};
+					setActive = (kind) => {
+						for (const track of tracks) {
+							const target = track.chevron.kind === kind ? 1 : 0;
+							gsap.to(track.travel, {
+								progress: target,
+								duration: Math.max(0.35, travelDuration * Math.abs(target - track.travel.progress)),
+								ease: travelEase,
+								overwrite: true,
+								onUpdate: () => void (track.dirty = true)
+							});
+						}
+						const faded = fades(kind);
+						for (const [name, elements] of Object.entries(fading)) {
+							gsap.to(elements.filter(Boolean), {
+								opacity: faded[name as keyof typeof faded] ? 0 : 1,
+								duration: fadeDuration,
+								ease: 'power1.inOut',
+								overwrite: 'auto'
+							});
+						}
+						gsap.to(mentor, {
+							'--grow': kind === 'mentor' ? 1 : 0,
+							duration: springDuration,
+							ease: gentleSpring,
+							overwrite: 'auto'
+						});
+						gsap.to([stage.querySelector('.application.hacker'), subtitle], {
+							'--shift': kind === 'hacker' ? 1 : 0,
+							duration: springDuration,
+							ease: gentleSpring,
+							overwrite: 'auto'
+						});
+					};
+					setActive(active);
+				}
 
 				return () => {
-					revealArtwork = undefined;
-					liveBrackets.forEach(({ bracket, live }) => {
-						bracket.classList.remove('is-live');
+					setActive = undefined;
+					gsap.ticker.remove(render);
+					window.removeEventListener('resize', markDirty);
+					tracks.forEach(({ element, live }) => {
+						element.classList.remove('is-live');
+						element.style.removeProperty('transform');
 						live.destroy();
 					});
 				};
@@ -207,65 +359,72 @@
 </script>
 
 <section id="apply" aria-labelledby="apply-heading" bind:this={section}>
-	<div class="otters" aria-hidden="true">
-		<div class="otter otter-large"><img src={largeOtter} alt="" /></div>
-		<div class="otter otter-small"><img src={smallOtter} alt="" /></div>
-	</div>
 	<div class="ground" aria-hidden="true">
 		<picture>
 			<source media="(width < 48rem)" srcset={mobileHorizon} />
 			<img class="horizon" src={horizon} alt="" />
 		</picture>
 	</div>
-	<div class="decoration" aria-hidden="true">
-		<div class="stars">
-			<img class="star-white" src={whiteStar} alt="" />
-			<img class="star-gold" src={goldStar} alt="" />
-			<img class="star-blue" src={blueStar} alt="" />
-		</div>
-		<div class="sprites">
-			<img class="sprite-blue" src={blueSprite} alt="" />
-			<img class="sprite-gold" src={goldSprite} alt="" />
-			<img class="sprite-crescent" src={crescent} alt="" />
-		</div>
-	</div>
 
-	<h2 id="apply-heading">Apply Now</h2>
-	<p class="apply-subtitle">Reach for the stars above.</p>
-	<div class="scene" bind:this={scene}>
-		<div class="application-links" bind:this={applicationLinks} onfocusin={() => revealArtwork?.()}>
-			{#each applications as application (application.kind)}
-				{@const date = figmaEventDraft.applicationLabelDates[application.kind]}
-				{#snippet applicationCopy()}
-					<time datetime={date}>{formatDate(date)}</time>
-					<span class="label">{application.label}</span>
-				{/snippet}
-				{#if application.url}
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- These configured URLs are external, not SvelteKit routes. -->
-					<a
-						class="application-link {application.kind}"
-						href={application.url}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						{@render applicationCopy()}
-						<span class="visually-hidden"> (opens in a new tab)</span>
-					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-				{:else}
-					<div class="application-link {application.kind}">
-						{@render applicationCopy()}
-					</div>
-				{/if}
+	<div class="stage" bind:this={stage} data-active={active}>
+		<div class="otters" aria-hidden="true">
+			<div class="otter otter-large"><img src={largeOtter} alt="" /></div>
+			<div class="otter otter-small"><img src={smallOtter} alt="" /></div>
+		</div>
+
+		<h2 id="apply-heading" class="visually-hidden">Apply Now</h2>
+		<p class="subtitle">It's time to reach<br />for the stars...</p>
+
+		<div class="decoration" aria-hidden="true">
+			{#each decorations as decoration (decoration.name)}
+				<img class={decoration.name} src={decoration.src} alt="" style={decoration.style} />
 			{/each}
 		</div>
-		{#each [{ side: 'left', image: leftBracket, phoneImage: leftPhoneBracket }, { side: 'right', image: rightBracket, phoneImage: rightPhoneBracket }] as bracket (bracket.side)}
-			<div class="bracket bracket-{bracket.side}" aria-hidden="true">
-				<div class="bracket-float">
-					<picture>
-						<source media="(width < 48rem)" srcset={bracket.phoneImage} />
-						<img src={bracket.image} alt="" loading="lazy" decoding="async" />
-					</picture>
+
+		{#each applications as application (application.kind)}
+			{@const date = figmaEventDraft.applicationLabelDates[application.kind]}
+			{#snippet pill()}
+				<span class="pill">
+					<span class="pill-back"></span>
+					<span class="pill-front">
+						<span class="title">{application.title}</span>
+						<time datetime={date}>{formatDeadline(date)}</time>
+					</span>
+				</span>
+			{/snippet}
+			{#if application.url}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- These configured URLs are external, not SvelteKit routes. -->
+				<a
+					class="application {application.kind}"
+					href={application.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					onpointerenter={(event) => hover(event, application.kind)}
+					onpointerleave={(event) => hover(event, null)}
+					onfocus={() => (focused = application.kind)}
+					onblur={() => (focused = null)}
+				>
+					{@render pill()}
+					<span class="visually-hidden"> (opens in a new tab)</span>
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{:else}
+				<div
+					class="application {application.kind}"
+					role="group"
+					aria-label={application.title}
+					onpointerenter={(event) => hover(event, application.kind)}
+					onpointerleave={(event) => hover(event, null)}
+				>
+					{@render pill()}
+				</div>
+			{/if}
+		{/each}
+
+		{#each chevrons as chevron (chevron.kind)}
+			<div class="chevron {chevron.kind}" style={chevronStyle(chevron)} aria-hidden="true">
+				<div class="chevron-float">
+					<img src={chevron.image} alt="" loading="lazy" decoding="async" />
 					<canvas></canvas>
 				</div>
 			</div>
@@ -277,58 +436,16 @@
 	section {
 		position: relative;
 		isolation: isolate;
-		/* Figma frame 28 starts the "Apply Now" heading 44 units higher than the old two-line one. */
-		padding-top: calc(clamp(11rem, 14.3vw, 16rem) - 44 / 1512 * 100vw);
+		container-type: inline-size;
 		color: var(--color-white);
 	}
 
-	.ground,
-	.otters,
-	.decoration {
+	.ground {
 		position: absolute;
 		inset: 0;
-		pointer-events: none;
-	}
-
-	.otters {
-		z-index: -2;
-	}
-
-	.otter {
-		position: absolute;
-		overflow: hidden;
-	}
-
-	.otter img {
-		display: block;
-		width: 100%;
-		height: auto;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.otter img {
-			--otter-peek-offset: 105%;
-			transform: translateY(var(--otter-peek-offset));
-		}
-	}
-
-	.otter-large {
-		top: clamp(-10.625rem, -11.24vw, -5rem);
-		right: 16%;
-		width: 16.2%;
-		max-width: 17rem;
-	}
-
-	.otter-small {
-		top: 4.25rem;
-		right: 10%;
-		width: 7.95%;
-		max-width: 8.25rem;
-	}
-
-	.ground {
 		z-index: -1;
 		overflow: hidden;
+		pointer-events: none;
 	}
 
 	.ground::after {
@@ -347,168 +464,265 @@
 		margin-left: -1%;
 	}
 
-	h2 {
+	/* Everything is placed in units of the 1512-wide Figma frame (402-wide on phones). The section
+	   is the container, so 100cqw is its width. */
+	.stage {
+		--unit: calc(100cqw / 1512);
 		position: relative;
-		margin: 0;
-		padding-inline: 1rem;
-		font-family: var(--font-heading);
-		font-size: clamp(3rem, 64 / 1512 * 100vw, 4.5rem);
-		font-weight: 700;
-		line-height: 1.24;
-		text-align: center;
+		/* Figma's footer starts 1465.7 units below the top of the hill. */
+		height: calc(1465.7 * var(--unit));
 	}
 
-	/* Figma frame 28: GT Cinetype at 24 units, 20 units below the title. */
-	.apply-subtitle {
-		position: relative;
-		margin: calc(20 / 1512 * 100vw) 0 0;
-		padding-inline: 1rem;
-		font-family: var(--font-body);
-		font-size: clamp(1.125rem, 24 / 1512 * 100vw, 1.6875rem);
-		line-height: 1.2;
-		text-align: center;
-	}
-
-	.scene {
-		position: relative;
-		width: min(100%, 108rem);
-		height: clamp(26rem, calc(29.17 * var(--scene-vw, 1vw)), 32rem);
-		/* The new heading ends 20 units higher than the old one, so the scene keeps its place. */
-		margin: calc(clamp(5rem, 7.6vw, 8rem) + 20 / 1512 * 100vw) auto 0;
-	}
-
-	.application-links {
+	/* Behind the hill, so only their heads show above it. */
+	.otters {
 		position: absolute;
 		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: clamp(1.5rem, 6.8vw, 7rem);
-	}
-
-	.application-link {
-		--accent: #ffca61;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 0.375rem clamp(0.5rem, 1.4vw, 2rem) 1rem;
-		border-bottom: 0.5rem solid var(--accent);
-		border-radius: 0.2rem;
-		font-family: var(--font-heading);
-		font-weight: 700;
-		line-height: 1.3;
-		text-align: center;
-		text-decoration: none;
-		cursor: pointer;
-	}
-
-	.hacker {
-		--accent: #44a3ff;
-	}
-
-	time {
-		color: var(--accent);
-		font-size: clamp(1.25rem, 2.38vw, 2.5rem);
-	}
-
-	.label {
-		font-size: clamp(1.5rem, 2.78vw, 3rem);
-		font-weight: 900;
-	}
-
-	a.application-link:is(:hover, :focus-visible) {
-		background: #ffffff12;
-	}
-
-	.bracket {
-		position: absolute;
-		z-index: 1;
+		z-index: -2;
 		pointer-events: none;
 	}
 
-	.bracket-float,
-	.bracket picture,
-	.bracket img {
+	.otter {
+		position: absolute;
+		overflow: hidden;
+		transform: translate(-50%, -50%) rotate(-5.38deg);
+	}
+
+	.otter img {
 		display: block;
 		width: 100%;
-		height: 100%;
+		height: auto;
 	}
 
-	.bracket-float {
-		position: relative;
+	@media (prefers-reduced-motion: no-preference) {
+		.otter img {
+			--otter-peek-offset: 105%;
+			transform: translateY(var(--otter-peek-offset));
+		}
 	}
 
-	/* The live canvas covers the space the bracket turns through; brackets3d.ts places it. */
-	.bracket canvas {
+	.otter-large {
+		top: calc(97.5 * var(--unit));
+		left: calc(1135.5 * var(--unit));
+		width: calc(220 * var(--unit));
+	}
+
+	.otter-small {
+		top: calc(229.8 * var(--unit));
+		left: calc(1297 * var(--unit));
+		width: calc(108 * var(--unit));
+	}
+
+	.subtitle {
 		position: absolute;
-		display: none;
+		top: calc(271.7 * var(--unit));
+		left: calc(765 * var(--unit));
+		width: max-content;
+		margin: 0;
+		font-family: var(--font-body);
+		font-size: calc(24 * var(--unit));
+		line-height: calc(29 * var(--unit));
+		--shift: 0;
+		text-align: center;
+		/* The hacker button nudges it 2 units right and 11 down. */
+		transform: translate(
+			calc(-50% + var(--shift, 0) * 2 * var(--unit)),
+			calc(var(--shift, 0) * 11 * var(--unit))
+		);
 	}
 
-	.bracket:global(.is-live) img {
-		visibility: hidden;
-	}
-
-	.bracket:global(.is-live) canvas {
-		display: block;
+	.decoration {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
 	}
 
 	.decoration img {
 		position: absolute;
+		top: calc(var(--y) * var(--unit));
+		left: calc(var(--x) * var(--unit));
+		width: calc(var(--width) * var(--unit));
 		height: auto;
+		transform: translate(-50%, -50%) rotate(var(--rotate));
 	}
 
-	.stars {
+	/* Each button keeps the box it has at rest, so hovering stays steady while its pill moves. */
+	.application {
+		--scale: 1;
 		position: absolute;
-		top: calc(20% + clamp(1.25rem, 4vw, 4rem));
-		left: 1.5%;
-		width: 17.5%;
-		aspect-ratio: 1;
+		top: calc(var(--y) * var(--unit));
+		left: calc(var(--x) * var(--unit));
+		width: calc(704 * var(--scale) * var(--unit));
+		height: calc(174 * var(--scale) * var(--unit));
+		border-radius: calc(80 * var(--scale) * var(--unit));
+		color: var(--color-white);
+		text-decoration: none;
+		transform: translate(calc(-50% + var(--shift, 0) * 6 * var(--unit)), -50%) rotate(var(--rotate));
+		-webkit-tap-highlight-color: transparent;
 	}
 
-	.star-white {
-		top: 54%;
-		left: 50%;
-		width: 49%;
+	a.application {
+		cursor: pointer;
 	}
 
-	.star-gold {
-		top: -4%;
-		left: 50%;
-		width: 58%;
+	.application:focus-visible {
+		outline: none;
 	}
 
-	.star-blue {
-		top: 26%;
-		left: -10%;
-		width: 80%;
+	/* Back to front: subtitle, sprites, mentor button, hacker button, chevrons. */
+	.decoration {
+		z-index: 1;
 	}
 
-	.sprites {
+	.application.mentor {
+		z-index: 2;
+	}
+
+	.application.hacker {
+		z-index: 3;
+	}
+
+	.chevron {
+		z-index: 4;
+	}
+
+	.application.hacker {
+		--shift: 0;
+		--x: 762.3;
+		--y: 548.37;
+		--rotate: 5.89deg;
+		--front: linear-gradient(to bottom, #f9b200, #fe4c01 110.34%);
+		--front-border: #f9b200;
+		--back: linear-gradient(-75.53deg, #f9b200 28.455%, #fe4c01 70.682%);
+		--back-border: #fe4c01;
+		--deadline: #ffbe1c;
+		--drop: 12;
+	}
+
+	.application.mentor {
+		--grow: 0;
+		--x: 747.9;
+		--y: 765.4;
+		--rotate: -7.42deg;
+		--scale: 0.6299;
+		--front: linear-gradient(to bottom, #0152ce, #042557 110.34%);
+		--front-border: #cee5ff;
+		--back: linear-gradient(-75.46deg, rgb(1 82 206) 28.455%, rgb(6 7 75) 70.682%);
+		--back-border: #094b96;
+		--deadline: #5ba0f8;
+		/* 8.1 units at the mentor button's size. */
+		--drop: 12.86;
+	}
+
+	/* The pill is drawn at the hacker button's size and scaled. Hovered, the mentor one grows to
+	   that size and moves to Figma frame 36's place: 9.6 right and 94.7 up, which is (21.75, -92.67)
+	   along its turned axes. */
+	.pill {
 		position: absolute;
-		top: 25%;
-		right: 9%;
-		width: 18%;
-		aspect-ratio: 1;
+		top: 50%;
+		left: 50%;
+		width: calc(704 * var(--unit));
+		height: calc(174 * var(--unit));
+		transform: translate(-50%, -50%)
+			translate(
+				calc(var(--grow, 0) * 21.75 * var(--unit)),
+				calc(var(--grow, 0) * -92.67 * var(--unit))
+			)
+			scale(calc(var(--scale) + var(--grow, 0) * (1 - var(--scale))));
 	}
 
-	.sprite-blue {
-		top: -4%;
-		left: -6%;
-		width: 49%;
-		rotate: 12deg;
+	.pill-back,
+	.pill-front {
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--front-border);
+		border-radius: calc(80 * var(--unit));
+		background: var(--front);
 	}
 
-	.sprite-gold {
-		top: 34%;
-		left: 18%;
-		width: 65%;
-		rotate: -20deg;
+	.pill-back {
+		border-color: var(--back-border);
+		background: var(--back);
+		transform: translateY(calc(var(--drop) * var(--unit)));
 	}
 
-	.sprite-crescent {
+	.pill-front {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: calc(7 * var(--unit));
+		padding: calc(22 * var(--unit)) calc(23 * var(--unit));
+		font-family: var(--font-heading);
+		line-height: 1;
+		white-space: nowrap;
+	}
+
+	.application:focus-visible .pill-front {
+		outline: 3px solid var(--color-white);
+		outline-offset: 4px;
+	}
+
+	/* Figma's text boxes: 78 units for the title and 44 for the deadline. */
+	.title {
+		font-size: calc(64 * var(--unit));
+		font-weight: 900;
+		line-height: calc(78 * var(--unit));
+	}
+
+	time {
+		color: var(--deadline);
+		font-size: calc(32 * var(--unit));
+		font-weight: 700;
+		line-height: calc(44 * var(--unit));
+	}
+
+	.chevron {
+		position: absolute;
 		top: 0;
-		right: 0;
-		width: 43%;
+		left: 0;
+		width: calc(var(--width) * var(--unit));
+		height: calc(var(--height) * var(--unit));
+		pointer-events: none;
+		/* Figma mirrors each chevron's container and turns it. This puts the chevron's middle at
+		   (x, y) and turns and mirrors the container around that point. */
+		transform-origin: 0 0;
+		transform: translate(calc(var(--x) * var(--unit)), calc(var(--y) * var(--unit)))
+			rotate(var(--turn)) scale(var(--size), calc(-1 * var(--size)))
+			translate(calc(-1 * var(--local-x) * var(--unit)), calc(-1 * var(--local-y) * var(--unit)));
+	}
+
+	.chevron-float {
+		position: relative;
+		width: 100%;
+		height: 100%;
+	}
+
+	.chevron img {
+		position: absolute;
+		top: var(--image-top);
+		left: var(--image-left);
+		width: var(--image-width);
+		height: var(--image-height);
+	}
+
+	/* The live canvas covers the space the chevron turns through; brackets3d.ts places it. */
+	.chevron canvas {
+		position: absolute;
+		display: none;
+	}
+
+	.chevron:global(.is-live) img {
+		visibility: hidden;
+	}
+
+	.chevron:global(.is-live) canvas {
+		display: block;
+	}
+
+	/* While one button is active the other fades out and stops taking the pointer. */
+	.stage[data-active='mentor'] .application.hacker,
+	.stage[data-active='hacker'] .application.mentor {
+		pointer-events: none;
 	}
 
 	.visually-hidden {
@@ -521,146 +735,71 @@
 		white-space: nowrap;
 	}
 
-	/* Desktop sizes follow Figma frame 29, in units of the 1512-wide frame. */
-	@media (width >= 48rem) {
-		.application-links {
-			inset-block: 16% auto;
-			width: 100%;
-			aspect-ratio: 100 / 21;
-			gap: 0 calc(43 / 1512 * 100%);
-		}
-
-		.application-link {
-			width: calc(308 / 1512 * 100%);
-			padding-inline: 0;
-			padding-bottom: 0.5rem;
-		}
-
-		/* The hacker link sits 28 units lower. The row centres it, so the margin is twice that. */
-		.hacker {
-			margin-top: calc(56 / 1512 * 100%);
-		}
-
-		/* Each bracket is placed from the middle of the link row: 16% down, plus half of the row's
-		   21% height. Percentage margins follow the scene's width, as the Figma units do. These links
-		   are centred, 6 units right of Figma's, and their taller boxes lift the text by 6 units, so
-		   the brackets shift the same way to keep Figma's spacing from the text. */
-		.bracket {
-			top: 16%;
-		}
-
-		.bracket-left {
-			aspect-ratio: 796 / 857;
-			left: calc((132.58 + 6) / 1512 * 100%);
-			width: calc(331.67 / 1512 * 100%);
-			margin-top: calc(10.5% - (175.75 + 6) / 1512 * 100%);
-		}
-
-		.bracket-right {
-			aspect-ratio: 819 / 814;
-			left: calc((1013.75 + 6 + 40) / 1512 * 100%);
-			width: calc(341.25 / 1512 * 100%);
-			margin-top: calc(10.5% - (104.33 + 6) / 1512 * 100%);
-		}
-	}
-
+	/* No Figma frame covers phones: the buttons stack across most of the width, with one chevron
+	   and group of sprites on each side. Nothing travels on hover. The 402-wide frame grows with
+	   the screen up to 1.25 times, then stays centred. */
 	@media (width < 48rem) {
-		section {
-			padding-top: calc(clamp(4.75rem, 22.9vw, 6.5rem) - 0.5rem);
-		}
-
 		.horizon {
 			width: 248%;
 			margin-left: -74%;
 		}
 
-		h2 {
-			font-size: 2rem;
-		}
-
-		.apply-subtitle {
-			margin-top: 0.5rem;
-			font-size: 1rem;
+		.stage {
+			--phone-unit: min(100cqw / 402, 1.25px);
+			--phone-left: calc(50cqw - 201 * var(--phone-unit));
+			--unit: var(--phone-unit);
+			height: calc(620 * var(--phone-unit));
 		}
 
 		.otter-large {
-			top: calc(-1 * clamp(7.5rem, 35.6vw, 9.5rem));
-			right: 19%;
-			width: 28.3%;
-			max-width: 9rem;
+			top: calc(-41 * var(--unit));
+			left: calc(var(--phone-left) + 268.6 * var(--unit));
+			width: calc(114 * var(--unit));
 		}
 
 		.otter-small {
-			top: -2.125rem;
-			right: 7.5%;
-			width: 13.9%;
-			max-width: 4.5rem;
+			top: calc(16.3 * var(--unit));
+			left: calc(var(--phone-left) + 343.9 * var(--unit));
+			width: calc(56 * var(--unit));
 		}
 
-		.scene {
-			/* Figma's iPhone frame is 402 wide. Narrower phones scale the brackets down; wider screens
-			   keep the 402 sizes around the centred links. */
-			--phone-unit: min(100% / 402, 0.0625rem);
-			height: 36rem;
-			margin-top: 5.75rem;
-		}
-
-		.application-links {
-			flex-direction: column;
-			justify-content: flex-start;
-			gap: 4.3125rem;
-			padding-top: 8.5625rem;
-		}
-
-		.application-link {
-			min-width: 7.5625rem;
-			padding: 0 0.25rem 0.875rem;
+		.subtitle {
+			top: calc(150 * var(--unit));
+			left: 50%;
+			font-size: 1rem;
 			line-height: 1.25;
 		}
 
-		.hacker {
-			min-width: 8rem;
+		.decoration img {
+			top: calc(var(--phone-y) * var(--unit));
+			left: calc(var(--phone-left) + var(--phone-x) * var(--unit));
+			width: calc(var(--phone-width) * var(--unit));
 		}
 
-		time,
-		.label {
-			font-size: 1rem;
+		/* 704 units of the hacker pill fill 338 of the phone frame. */
+		.application {
+			--unit: calc(var(--phone-unit) * 338 / 704);
+			left: 50%;
 		}
 
-		/* Left and top put the centre of each bracket's front face where Figma's iPhone frame has it,
-		   measured from the middle of the scene and its top (the mentor link starts 137 down). The
-		   margins pull the image back by where that centre sits inside it. */
-		.bracket-left {
-			aspect-ratio: 521 / 514;
-			top: calc(88.15 / 16 * 1rem);
-			left: calc(50% - 97.25 * var(--phone-unit));
-			width: calc(175.58 * var(--phone-unit));
-			margin: calc(-84.93 * var(--phone-unit)) 0 0 calc(-82.9 * var(--phone-unit));
+		.application.hacker {
+			top: calc(272 * var(--phone-unit));
 		}
 
-		.bracket-right {
-			aspect-ratio: 516 / 512;
-			top: calc(382.15 / 16 * 1rem);
-			left: calc(50% + 86 * var(--phone-unit));
-			width: calc(173.89 * var(--phone-unit));
-			margin: calc(-84.08 * var(--phone-unit)) 0 0 calc(-82.73 * var(--phone-unit));
+		.application.mentor {
+			top: calc(392 * var(--phone-unit));
 		}
 
-		.stars {
-			top: 9.875rem;
-			right: 9%;
-			left: auto;
-			width: 29%;
-			max-width: 12rem;
-		}
-
-		.sprites {
-			top: auto;
-			right: auto;
-			bottom: 4rem;
-			left: 5%;
-			width: 28%;
-			max-width: 9rem;
+		.chevron {
+			transform: translate(
+					calc(var(--phone-left) + var(--phone-x) * var(--unit)),
+					calc(var(--phone-y) * var(--unit))
+				)
+				rotate(var(--phone-turn)) scale(var(--phone-size), calc(-1 * var(--phone-size)))
+				translate(
+					calc(-1 * var(--phone-local-x) * var(--unit)),
+					calc(-1 * var(--phone-local-y) * var(--unit))
+				);
 		}
 	}
 </style>
