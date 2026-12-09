@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from '#lib/gsap.ts';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { event } from '#lib/event.ts';
 	import medallion from '#lib/assets/brand/sfu-surge-medallion.svg';
 	import footerBracket from '#lib/assets/brackets/footer-bracket.svg';
@@ -31,21 +31,7 @@
 				const { compactLayout, allowMotion } = context.conditions!;
 				if (!allowMotion) return;
 
-				const float = compactLayout ? 2 : 4;
-				footer.querySelectorAll('.artwork img').forEach((sprite) => {
-					gsap.fromTo(
-						sprite,
-						{ y: -float },
-						{
-							y: float,
-							duration: gsap.utils.random(2, 3),
-							delay: 1.2 + gsap.utils.random(0, 0.4),
-							ease: 'sine.inOut',
-							yoyo: true,
-							repeat: -1
-						}
-					);
-				});
+				floatSprites(footer, footer.querySelectorAll('.artwork img'), compactLayout ?? false);
 			},
 			footer
 		);
@@ -155,8 +141,8 @@
 	}
 
 	.gold-sprite {
-		top: 0;
-		left: 41.07%;
+		top: -20;
+		left: 38%;
 		width: clamp(7rem, 11.44%, 13rem);
 		rotate: -22deg;
 	}
@@ -165,6 +151,7 @@
 		position: absolute;
 		right: 0;
 		bottom: 0;
+
 		width: min(54%, 61rem);
 		aspect-ratio: 816 / 445;
 	}
@@ -177,9 +164,9 @@
 
 	.blue-sprite {
 		bottom: 24%;
-		left: 10%;
+		left: 20%;
 		width: 24%;
-		rotate: 28deg;
+		rotate: 30deg;
 	}
 
 	.crescent {
@@ -190,14 +177,14 @@
 	}
 
 	.white-star {
-		top: 2%;
-		left: 52%;
+		top: 0%;
+		left: 56%;
 		width: 17%;
 	}
 
 	.blue-star {
 		top: -6%;
-		right: -1%;
+		right: -0%;
 		width: 23%;
 		rotate: 12deg;
 	}
@@ -229,7 +216,7 @@
 	}
 
 	.event-name {
-		margin-bottom: 1.25rem;
+		margin-bottom: 2.5remrem;
 	}
 
 	.credit-line,

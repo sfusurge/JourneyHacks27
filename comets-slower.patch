@@ -1,0 +1,35 @@
+From bfc066aa4a451bee7200fdb567aea14f59e730d9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 21:27:07 +0000
+Subject: [PATCH] Slow the About comets' flight in
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cd1Yrf1XZTUSosoDZj7qrm
+---
+ src/lib/components/sections/AboutSection.svelte | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/src/lib/components/sections/AboutSection.svelte b/src/lib/components/sections/AboutSection.svelte
+index 2ae1514..45a25e4 100644
+--- a/src/lib/components/sections/AboutSection.svelte
++++ b/src/lib/components/sections/AboutSection.svelte
+@@ -39,11 +39,12 @@
+ 	const streakFlight = [-439, -333] as const;
+ 	// The large comet's face sits this far below the top of About in the desktop frame.
+ 	const largeCometFace = 800;
+-	// Frame 25's prototype flies the large comet in with Figma's Ease out over 1 s, and the small
+-	// comet and the streak with its Ease in over 0.3 s.
++	// Frame 25's prototype flies the large comet in with Figma's Ease out and the small comet and
++	// the streak with its Ease in. The durations are slowed from the prototype's 1 s and 0.3 s so
++	// the flight reads on a scroll; change them here to retime the comets.
+ 	const flightTimings = {
+-		slow: { property: '--comet-flight', duration: 1, ease: cubicBezier(0, 0, 0.58, 1) },
+-		quick: { property: '--quick-comet-flight', duration: 0.3, ease: cubicBezier(0.42, 0, 1, 1) }
++		slow: { property: '--comet-flight', duration: 1.8, ease: cubicBezier(0, 0, 0.58, 1) },
++		quick: { property: '--quick-comet-flight', duration: 0.9, ease: cubicBezier(0.42, 0, 1, 1) }
+ 	} as const;
+ 
+ 	let section: HTMLElement;
+-- 
+2.43.0
+

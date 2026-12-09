@@ -13,7 +13,9 @@
 <nav aria-label="Main">
 	<div class="apply-link">
 		<Button highlight fragment="apply" onclick={goToSection}>
-			Apply<span class="apply-arrow" aria-hidden="true">→</span>
+			Apply<svg class="apply-arrow" viewBox="0 0 16 14" aria-hidden="true">
+				<path d="M0.5 7h13.4M8.4 1.5 13.9 7l-5.5 5.5" />
+			</svg>
 		</Button>
 	</div>
 
@@ -53,9 +55,16 @@
 		margin-inline: auto -0.6875rem;
 	}
 
+	/* Figma draws the arrow as a Gilroy Bold glyph at the full text size. An SVG keeps that shape
+	   on devices without Gilroy, and em units keep it in step with the 24px or 16px text. */
 	.apply-arrow {
-		inline-size: 12px;
-		font-size: 0.8em;
+		flex: none;
+		inline-size: 0.667em;
+		block-size: 0.583em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.7;
+		overflow: visible;
 	}
 
 	@media (width >= 48rem) {
@@ -66,10 +75,6 @@
 		.section-links {
 			gap: 2.5rem;
 			margin-inline-end: -0.125rem;
-		}
-
-		.apply-arrow {
-			inline-size: 15px;
 		}
 	}
 

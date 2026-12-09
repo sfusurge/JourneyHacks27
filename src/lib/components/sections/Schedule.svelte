@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { onMount } from 'svelte';
 	import innerOrbit from '#lib/assets/space/orbits/inner-schedule-ring.svg';
 	import outerOrbit from '#lib/assets/space/orbits/outer-schedule-ring.svg';
@@ -10,6 +9,7 @@
 	import {
 		desktopAccents,
 		desktopConstellation,
+		desktopUnlabeledStars,
 		mobileAfternoonOrbit,
 		mobileConstellation,
 		mobileMorning,
@@ -46,21 +46,29 @@
 		return `${hours % 12 || 12}${minute === '00' && !showMinutes ? '' : `:${minute}`}${hours < 12 ? 'am' : 'pm'}:`;
 	}
 
-	// Label bounds and the center of each illuminated star in the 1512px desktop frame.
+	// Label bounds, the center of each illuminated star in the 1512px desktop frame, and the
+	// numbered lines drawn to that star.
 	const desktopFrameHeight = 1840;
-	type Placement = readonly [x: number, y: number, width: number, starX: number, starY: number];
+	type Placement = readonly [
+		x: number,
+		y: number,
+		width: number,
+		starX: number,
+		starY: number,
+		lines?: readonly number[]
+	];
 	const placements: Readonly<Partial<Record<string, Placement>>> = {
 		'check-in': [606, 340, 283, 714, 423],
 		opening: [1119, 372, 353, 1268, 447],
 		git: [1203, 594, 272, 1160, 627],
-		'web-dev': [1129, 868, 342, 1098, 902],
-		lunch: [1250, 1116, 222, 1217, 1115],
-		'figma-first': [1129, 1414, 341, 1277, 1340],
-		product: [570, 1398, 348, 739, 1354],
-		'figma-second': [139, 1345, 285, 307, 1264],
-		'judging-first': [43, 899, 195, 195, 839],
-		'judging-second': [57, 506, 241, 221, 615],
-		closing: [195, 256, 328, 357, 369]
+		'web-dev': [1129, 868, 342, 1098, 902, [50]],
+		lunch: [1250, 1116, 222, 1217, 1115, [70]],
+		'figma-first': [1129, 1414, 341, 1277, 1340, [55]],
+		product: [570, 1398, 348, 739, 1354, [52, 61]],
+		'figma-second': [139, 1345, 285, 307, 1264, [60, 61]],
+		'judging-first': [43, 899, 195, 195, 839, [64]],
+		'judging-second': [57, 506, 241, 221, 615, [41]],
+		closing: [195, 256, 328, 357, 369, [48]]
 	};
 	const hasDesktopMap = schedule.every(({ id }) => placements[id]);
 
@@ -100,10 +108,30 @@
 		return Math.max(0, Number(element.dataset.revealY) / desktopFrameHeight - duration);
 	}
 
+	const desktopGroupFadeDuration = 0.17;
+	const connectorDrawDuration = 0.12;
+
+	// The scroll progress where each desktop line finishes drawing.
+	const connectorEnds = new Map(
+		desktopConstellation
+			.filter(([, , , , , , , kind]) => kind === 'line')
+			.map(([file, x, y]) => [
+				file,
+				Math.max(connectorDrawDuration, connectorRevealY(x, y) / desktopFrameHeight)
+			])
+	);
+
+	function glowStart(revealY: number, lines: readonly number[] = []) {
+		// Light a star as soon as the first line drawn to it lands.
+		const landings = lines.flatMap((line) => connectorEnds.get(`desktop-line-${line}.svg`) ?? []);
+		if (landings.length) return Math.min(...landings);
+		// Stars joined only by the group artwork wait for it, then for the scroll to reach them.
+		return Math.max(desktopGroupFadeDuration, revealY / desktopFrameHeight);
+	}
+
 	let scene: HTMLDivElement;
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger);
 		const motion = gsap.matchMedia(scene);
 
 		motion.add(
@@ -122,6 +150,7 @@
 				const fadingLines = art?.querySelectorAll(
 					desktop ? '[data-kind="group"]' : '[data-kind="line"], [data-kind="group"]'
 				);
+				const frameScale = () => Math.min(1, scene.clientWidth / 1512);
 				const lights = scene.querySelectorAll(desktop ? '.star-glow' : '.timeline-star');
 				const timeline = gsap.timeline({
 					defaults: { ease: 'none' },
@@ -130,7 +159,8 @@
 						endTrigger: lastSlot ?? scene,
 						start: desktop ? 'top 68%' : phone ? 'top 45%' : 'top 80%',
 						end: desktop ? 'bottom 68%' : lastSlot ? 'top 70%' : 'bottom 55%',
-						scrub: true
+						scrub: true,
+						invalidateOnRefresh: true
 					}
 				});
 
@@ -157,10 +187,20 @@
 						{ opacity: 1, duration: 0.32 },
 						0.6
 					);
+					timeline.fromTo(
+						'.morning-artwork > [data-kind="star"] img',
+						{ y: 60 },
+						{ y: -120, duration: 1 },
+						0
+					);
+					floatSprites(
+						scene,
+						scene.querySelectorAll('.morning-artwork > [data-kind="star"]'),
+						true
+					);
 					return;
 				}
 
-				const desktopGroupFadeDuration = 0.17;
 				if (fadingLines?.length) {
 					timeline.fromTo(
 						fadingLines,
@@ -175,25 +215,22 @@
 				}
 
 				if (desktop && art) {
-					const drawDuration = 0.12;
 					for (const line of art.querySelectorAll<HTMLImageElement>('.connector')) {
 						timeline.fromTo(
 							line,
 							{ '--connector-clip': '100%' },
-							{ '--connector-clip': '0%', duration: drawDuration },
-							revealStart(line, drawDuration)
+							{ '--connector-clip': '0%', duration: connectorDrawDuration },
+							revealStart(line, connectorDrawDuration)
 						);
 					}
 
 					const glowDuration = 0.07;
 					for (const light of art.querySelectorAll<HTMLElement>('.star-glow')) {
-						// Let the upper group and the star's connecting branches finish first.
-						const glowStart = Math.max(desktopGroupFadeDuration, revealStart(light, 0));
 						timeline.fromTo(
 							light,
 							{ opacity: 0 },
 							{ opacity: 1, duration: glowDuration },
-							glowStart
+							Number(light.dataset.glowStart)
 						);
 					}
 
@@ -207,7 +244,23 @@
 						{ x: 0, opacity: 1, duration: 0.3, stagger: { amount: 0.16 } },
 						0
 					);
-					timeline.to(accents, { y: -14, duration: 0.68 }, 0.32);
+
+					timeline.to(
+						accents,
+						{
+							y: (_index: number, accent: HTMLElement) =>
+								accent.closest('.schedule-chevron') ? -14 : -90 * frameScale(),
+							duration: 0.68
+						},
+						0.32
+					);
+					floatSprites(scene, art.querySelectorAll(':has(> .desktop-accent)'), false);
+					timeline.fromTo(
+						'.orbits',
+						{ y: () => -100 * frameScale() },
+						{ y: () => 100 * frameScale(), duration: 1 },
+						0
+					);
 				}
 
 				if (!desktop && lights.length) {
@@ -310,8 +363,10 @@
 
 		{#if hasDesktopMap}
 			<div class="desktop-sky" aria-hidden="true">
-				<img class="outer-orbit" src={outerOrbit} alt="" />
-				<img class="inner-orbit" src={innerOrbit} alt="" />
+				<div class="orbits">
+					<img class="outer-orbit" src={outerOrbit} alt="" />
+					<img class="inner-orbit" src={innerOrbit} alt="" />
+				</div>
 				{@render artwork(desktopConstellation, true)}
 				{@render artwork(desktopAccents, true, true)}
 				<span class="schedule-chevron">
@@ -322,11 +377,21 @@
 					{#if placement}
 						<span
 							class="star-glow"
-							data-reveal-y={Math.min(placement[1], placement[4])}
+							data-glow-start={glowStart(Math.min(placement[1], placement[4]), placement[5])}
 							style:--star-x={placement[3]}
 							style:--star-y={placement[4]}
 						></span>
 					{/if}
+				{/each}
+				{#each desktopUnlabeledStars as star (star)}
+					{@const [x, y, glowWidth, lines] = star}
+					<span
+						class="star-glow"
+						data-glow-start={glowStart(y, lines)}
+						style:--star-x={x}
+						style:--star-y={y}
+						style:--glow-size={glowWidth}
+					></span>
 				{/each}
 			</div>
 		{/if}
@@ -742,6 +807,15 @@
 			.star-glow {
 				opacity: 0;
 			}
+
+			.desktop-sky [data-kind='group'] {
+				will-change: opacity;
+			}
+		}
+
+		.orbits {
+			position: absolute;
+			inset: 0;
 		}
 
 		.schedule-chevron {
@@ -773,7 +847,7 @@
 		.star-glow {
 			inset: calc(var(--star-y) * var(--figma-unit)) auto auto
 				calc(var(--star-x) * var(--figma-unit));
-			inline-size: calc(88 * var(--figma-unit));
+			inline-size: calc(var(--glow-size, 88) * var(--figma-unit));
 			aspect-ratio: 1;
 			background: radial-gradient(circle, #d4e2ff 1%, #a9c1ff88 18%, transparent 65%);
 		}

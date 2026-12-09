@@ -9,6 +9,11 @@
 	import PlanetFaq from '#lib/components/sections/PlanetFaq.svelte';
 	import Applications from '#lib/components/sections/Applications.svelte';
 	import Footer from '#lib/components/sections/Footer.svelte';
+	import { onMount } from 'svelte';
+
+	onMount(() => {
+		if (!location.hash) window.scrollTo(0, 0);
+	});
 </script>
 
 <svelte:head>
@@ -78,6 +83,9 @@
 
 	.faq-and-apply {
 		--application-sky-depth: calc(28 * var(--scene-vw));
+		/* Above the footer, so the lower Apply bracket can hang over its matching indigo edge. */
+		position: relative;
+		z-index: 1;
 		isolation: isolate;
 	}
 
@@ -145,6 +153,9 @@
 	.intro-scene {
 		--intro-section-background: transparent;
 		--about-overflow: visible;
+		/* Figma frame 25 starts About 320 units before the end of the 982-tall hero. Short, wide
+		   windows keep the same share of the hero's height, so About never reaches its copy. */
+		--intro-section-overlap: min(320 / 1512 * 100vw, (982 - 662) / 982 * 100svh);
 		position: relative;
 		isolation: isolate;
 		overflow: clip;

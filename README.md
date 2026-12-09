@@ -36,13 +36,13 @@ GitHub Actions runs lint, type checks, and the build on pull requests and pushes
 
 Import artwork from `#lib/assets/` in Svelte. Files are named for what they depict, so sections can reuse the same stars and sprites.
 
-| Folder      | Artwork                                                  |
-| ----------- | -------------------------------------------------------- |
-| `brand/`    | JourneyHacks wordmark, favicon, and Surge credit         |
-| `space/`    | Comets, constellations, orbits, planets, and stars       |
-| `sprites/`  | Four-point shapes, crescent, and angled sprite           |
-| `brackets/` | Left orange and right blue Apply artwork, footer bracket |
-| `otters/`   | Peeking otter silhouettes                                |
+| Folder      | Artwork                                            |
+| ----------- | -------------------------------------------------- |
+| `brand/`    | JourneyHacks wordmark, favicon, and Surge credit   |
+| `space/`    | Comets, constellations, orbits, planets, and stars |
+| `sprites/`  | Four-point shapes, crescent, and angled sprite     |
+| `brackets/` | 3D Apply brackets, hero bracket, footer bracket    |
+| `otters/`   | Peeking otter silhouettes                          |
 
 The FAQ planets and the two Apply brackets are separate files so they can move independently. Add the schedule labels, FAQ questions and answers, and application links as page text.
 
