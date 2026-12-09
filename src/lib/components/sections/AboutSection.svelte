@@ -34,8 +34,8 @@
 	};
 
 	// Figma's Flow 1 moves each comet from frame 25 into this pose (frame 27).
-	const largeCometFlight = [-517, -390] as const;
-	const smallCometFlight = [-645, -442] as const;
+	const largeCometFlight = [-590, -390] as const;
+	const smallCometFlight = [-690, -442] as const;
 	const streakFlight = [-439, -333] as const;
 	// The large comet's face sits this far below the top of About in the desktop frame.
 	const largeCometFace = 800;
@@ -44,7 +44,7 @@
 	// the flight reads on a scroll; change them here to retime the comets.
 	const flightTimings = {
 		slow: { property: '--comet-flight', duration: 1.8, ease: cubicBezier(0, 0, 0.58, 1) },
-		quick: { property: '--quick-comet-flight', duration: 0.9, ease: cubicBezier(0.42, 0, 1, 1) }
+		quick: { property: '--quick-comet-flight', duration: 1.8, ease: cubicBezier(0, 0, 0.58, 1) }
 	} as const;
 
 	let section: HTMLElement;

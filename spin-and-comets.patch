@@ -1,0 +1,85 @@
+From 50f00c9b38a7bb3ed870ead142c5ec32978fabfc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 07:46:51 +0000
+Subject: [PATCH] Spin the FAQ planet as it grows and match the About comets to
+ Figma
+
+The answer planet and its swirl arms now turn one and a quarter times
+clockwise while they grow, slowing to rest as the circle fills out.
+
+In About, the small comet and the white streak move to their places in
+Figma frame 1233:6; the large comet already matched.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cd1Yrf1XZTUSosoDZj7qrm
+---
+ .../components/sections/AboutSection.svelte   |  6 ++---
+ src/lib/components/sections/PlanetFaq.svelte  | 24 ++++++++++++++++---
+ 2 files changed, 24 insertions(+), 6 deletions(-)
+
+diff --git a/src/lib/components/sections/AboutSection.svelte b/src/lib/components/sections/AboutSection.svelte
+index 45a25e4..df4f887 100644
+--- a/src/lib/components/sections/AboutSection.svelte
++++ b/src/lib/components/sections/AboutSection.svelte
+@@ -187,7 +187,7 @@
+ 			id: '462:491-11',
+ 			src: cometStreak,
+ 			x: 0,
+-			y: 429.94,
++			y: 453.94,
+ 			size: 469,
+ 			width: 469,
+ 			height: 597,
+@@ -208,8 +208,8 @@
+ 		{
+ 			id: '462:501-13',
+ 			src: smallComet,
+-			x: 131.02,
+-			y: 292,
++			x: 159,
++			y: 259,
+ 			size: 561,
+ 			width: 561,
+ 			height: 351,
+diff --git a/src/lib/components/sections/PlanetFaq.svelte b/src/lib/components/sections/PlanetFaq.svelte
+index 1b84224..0a81dd5 100644
+--- a/src/lib/components/sections/PlanetFaq.svelte
++++ b/src/lib/components/sections/PlanetFaq.svelte
+@@ -533,13 +533,31 @@
+ 		fill: var(--color-indigo);
+ 	}
+ 
+-	/* Figma frame 1423:4979: a small planet with three arms grows until the arms tuck behind it. */
++	/*
++	 * Figma frame 1423:4979: a small planet with three arms grows until the arms tuck behind it. The
++	 * planet and its arms also spin clockwise as they grow, slowing to rest as the circle fills out.
++	 * Change the spin's turns in `planet-spin` and its speed in the second duration below.
++	 */
+ 	.active .answer-art {
+-		animation: planet-grow 1.15s both;
++		animation:
++			planet-grow 1.15s both,
++			planet-spin 1s both cubic-bezier(0.25, 0.55, 0.35, 1);
+ 	}
+ 
+ 	.active .arms {
+-		animation: arms-grow 1.15s both;
++		animation:
++			arms-grow 1.15s both,
++			planet-spin 1s both cubic-bezier(0.25, 0.55, 0.35, 1);
++	}
++
++	@keyframes planet-spin {
++		from {
++			rotate: -450deg;
++		}
++
++		to {
++			rotate: 0deg;
++		}
+ 	}
+ 
+ 	@keyframes planet-grow {
+-- 
+2.43.0
+
