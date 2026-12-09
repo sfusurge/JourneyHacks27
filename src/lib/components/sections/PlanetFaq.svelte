@@ -1,27 +1,16 @@
 <script lang="ts">
 	import { floatSprites, gsap } from '#lib/gsap.ts';
 	import { onMount } from 'svelte';
-	import leftConstellation from '#lib/assets/space/constellations/faq-left-constellation.svg';
-	import desktopConstellation from '#lib/assets/space/constellations/faq-desktop-left.svg';
+	import type { Attachment } from 'svelte/attachments';
 	import upperDesktopConstellation from '#lib/assets/space/constellations/schedule/desktop-faq-constellation.svg';
 	import mobileConstellation from '#lib/assets/space/constellations/faq-mobile-left.svg';
-	import orbit from '#lib/assets/space/orbits/tilted-dashed-faq-orbit.svg';
-	import desktopOrbit from '#lib/assets/space/orbits/faq-desktop-orbit.svg';
-	import mobileOrbit from '#lib/assets/space/orbits/faq-mobile-orbit.svg';
 	import bluePlanet from '#lib/assets/space/planets/blue-rimmed-planet.webp';
 	import goldPlanet from '#lib/assets/space/planets/gold-rimmed-planet.webp';
 	import orangePlanet from '#lib/assets/space/planets/orange-rimmed-planet.webp';
-	import mobileGoldPlanet from '#lib/assets/space/planets/faq-mobile-gold.svg';
-	import smallBluePlanet from '#lib/assets/space/planets/small-white-to-blue-planet.webp';
-	import desktopSmallBluePlanet from '#lib/assets/space/planets/faq-small-blue.svg';
-	import smallOrangePlanet from '#lib/assets/space/planets/small-white-to-orange-planet.webp';
-	import mobileMoonBlue from '#lib/assets/space/planets/faq-mobile-moon-blue.svg';
-	import mobileMoonBlueRim from '#lib/assets/space/planets/faq-mobile-moon-blue-rim.svg';
-	import mobileMoonGold from '#lib/assets/space/planets/faq-mobile-moon-gold.svg';
-	import mobileMoonOrange from '#lib/assets/space/planets/faq-mobile-moon-orange.svg';
+	import blueMoon from '#lib/assets/space/planets/small-white-to-blue-planet.webp';
+	import orangeMoon from '#lib/assets/space/planets/small-white-to-orange-planet.webp';
 	import outlineStar from '#lib/assets/space/stars/blue-outline-star.svg';
 	import mobileOutlineStar from '#lib/assets/space/stars/faq-mobile-outline-star.svg';
-	import largeStar from '#lib/assets/space/stars/large-translucent-star.svg';
 	import smallStar from '#lib/assets/space/stars/small-translucent-star.svg';
 	import blueSprite from '#lib/assets/sprites/blue-four-point-sprite.webp';
 	import blueGoldSprite from '#lib/assets/sprites/blue-gold-four-point-sprite.webp';
@@ -35,132 +24,144 @@
 	import mobileZigzag from '#lib/assets/sprites/zigzag-mobile.webp';
 	import { faqItems } from '#lib/faq.ts';
 
-	const planetSlots = [
-		{ name: 'gold', image: goldPlanet, x: 1184.5, y: 366.5, diameter: 243 },
-		{ name: 'blue', image: bluePlanet, x: 507, y: 407, diameter: 274 },
-		{ name: 'orange', image: orangePlanet, x: 927, y: 604, diameter: 308 }
+	type PlanetName = keyof typeof faqItems;
+
+	/*
+	 * Positions are Figma frame units. Desktop values come from frames 39–41 (1512 × 982): `x`/`y` are
+	 * centres and `d` is the ellipse diameter. The planet artwork includes its grainy rim, so it is
+	 * drawn `rim` times wider than the ellipse. Phone values use a 402-wide frame.
+	 */
+	const planets = [
+		{
+			name: 'gold',
+			image: goldPlanet,
+			rim: 1.047,
+			question: { x: 952.5, y: 184.5, d: 243, label: 1, phoneX: 67, phoneY: 70, phoneD: 124 },
+			answer: { y: 703.5, d: 331 }
+		},
+		{
+			name: 'orange',
+			image: orangePlanet,
+			rim: 1.022,
+			question: { x: 1174, y: 422, d: 308, label: 1, phoneX: 201, phoneY: 98, phoneD: 124 },
+			answer: { y: 707, d: 358 }
+		},
+		{
+			name: 'blue',
+			image: bluePlanet,
+			rim: 1.042,
+			question: { x: 1179, y: 803, d: 362, label: 1.321, phoneX: 335, phoneY: 70, phoneD: 124 },
+			answer: { y: 697.5, d: 379 }
+		}
 	] as const;
-	const planetImages: HTMLImageElement[] = [];
-	let featuredIndex = $state(0);
-	let expandedIndex = $state<number | null>(null);
-	let announcement = $state('');
-	let animatePlanet: ((index: number, direction: number, xPercent?: number) => void) | undefined;
+
+	/*
+	 * The three swirl arms from Figma frame 1423:4979, in the coordinates of its first stage, where the
+	 * planet is 43.5 units wide and centred on the origin. The arms SVG spans the 223-unit planet of
+	 * the last stage, so scaling the whole SVG to the answer planet keeps every stage in proportion.
+	 */
+	const armPath =
+		'M0 0.123C39.99-2.699 45.823 43.763 46.043 55.522L22.159 35.772C17.13 29.269 30.521 16.537 0 0.123Z';
+	const armTransforms = [
+		'matrix(-0.971 0.24 -0.24 -0.971 39.518 48.794)',
+		'matrix(0.729 0.684 -0.684 0.729 21.605 -57.74)',
+		'matrix(0.305 -0.952 0.952 0.305 -58.81 5.987)'
+	];
+
+	let active = $state<PlanetName>('blue');
+	// Hold the first grow until the planet scrolls into view; without JavaScript it plays on load.
+	let waiting = $state(false);
 	let section: HTMLElement;
+	let system: HTMLElement;
 
 	onMount(() => {
-		const motion = gsap.matchMedia(section);
-
-		motion.add(
-			{
-				motion: '(prefers-reduced-motion: no-preference)',
-				compact: '(width < 48rem)',
-				// Re-run at the desktop breakpoint, where some sprites gain or lose a CSS translate.
-				wide: '(width >= 60rem)'
+		waiting = true;
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				waiting = false;
+				observer.disconnect();
 			},
+			{ threshold: 0.35 }
+		);
+		observer.observe(system);
+
+		const motion = gsap.matchMedia(section);
+		motion.add(
+			{ motion: '(prefers-reduced-motion: no-preference)', compact: '(width < 60rem)' },
 			({ conditions }) => {
 				if (!conditions?.motion) return;
-				const tweenOptions = { duration: 0.42, ease: 'power2.out' };
-				const artworkTweens = planetImages.map((image) => ({
-					rotate: gsap.quickTo(image, 'rotation', tweenOptions),
-					shift: gsap.quickTo(image, 'xPercent', tweenOptions)
-				}));
-
-				animatePlanet = (index, direction, xPercent = direction * 7) => {
-					const { rotate, shift } = artworkTweens[index];
-					rotate(0, direction * 24);
-					shift(0, xPercent);
-				};
-
-				const distance = () =>
-					Math.min(
-						1.2,
-						section.clientWidth / (conditions.compact ? 402 : 1512),
-						window.innerHeight / 600
-					);
-				const travel = (desktop: number, mobile: number) => () =>
-					(conditions.compact ? mobile : desktop) * distance();
-
-				gsap
-					.timeline({
-						defaults: { ease: 'none' },
-						scrollTrigger: {
-							trigger: section,
-							start: 'top bottom',
-							end: 'bottom top',
-							scrub: true,
-							invalidateOnRefresh: true
-						}
-					})
-					.fromTo('.section-art', { y: travel(-120, -40) }, { y: travel(120, 40) }, 0)
-					.fromTo('.scene', { y: travel(110, 36) }, { y: travel(-110, -36) }, 0)
-					.fromTo('.orbit-art', { y: travel(-60, -20) }, { y: travel(60, 20) }, 0)
-					.fromTo('header', { y: travel(24, 8) }, { y: travel(-24, -8) }, 0);
-
-				const sprites = section.querySelectorAll<HTMLElement>(
-					'.star-top, .outline-star, .sprite-blue, .sprite-blue-gold, .desktop-crescent, .sprite-crescent, .sprite-corner, .chevron-top, .chevron-bottom, .zigzag-bottom, .desktop-moon, .mobile-moon'
+				const travel = conditions.compact ? 16 : 40;
+				gsap.fromTo(
+					section.querySelector('.section-art'),
+					{ y: -travel },
+					{
+						y: travel,
+						ease: 'none',
+						scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true }
+					}
 				);
 				floatSprites(
 					section,
-					[...sprites].filter((sprite) => getComputedStyle(sprite).translate === 'none'),
+					section.querySelectorAll('.section-art .float'),
 					conditions.compact ?? false
 				);
-				return () => {
-					animatePlanet = undefined;
-				};
 			}
 		);
 
-		return () => motion.revert();
+		return () => {
+			observer.disconnect();
+			motion.revert();
+		};
 	});
 
-	function toggleAnswer(index: number) {
-		const previousIndex = expandedIndex;
-		featuredIndex = index;
-		expandedIndex = previousIndex === index ? null : index;
-
-		if (previousIndex !== null) animatePlanet?.(previousIndex, 1);
-		if (expandedIndex !== null) animatePlanet?.(expandedIndex, -1);
-	}
-
-	function changeQuestion(direction: number) {
-		featuredIndex = (featuredIndex + direction + planetSlots.length) % planetSlots.length;
-		expandedIndex = null;
-		announcement = faqItems[planetSlots[featuredIndex].name].question;
-		animatePlanet?.(featuredIndex, direction, 0);
-	}
+	// Fade the bottom of a long answer while more of it is below, as in Figma frame 39.
+	const fadeOverflow: Attachment<HTMLElement> = (box) => {
+		const update = () => {
+			const more = box.scrollTop + box.clientHeight < box.scrollHeight - 2;
+			box.classList.toggle('has-more', more);
+		};
+		const resize = new ResizeObserver(update);
+		resize.observe(box);
+		box.addEventListener('scroll', update, { passive: true });
+		update();
+		return () => {
+			resize.disconnect();
+			box.removeEventListener('scroll', update);
+		};
+	};
 </script>
 
 <section id="faq" aria-labelledby="faq-heading" bind:this={section}>
 	<div class="section-art" aria-hidden="true">
 		<img class="desktop-upper-constellation" src={upperDesktopConstellation} alt="" />
-		<img class="desktop-constellation" src={desktopConstellation} alt="" />
+		<svg class="desktop-sky-lines" viewBox="1150 -60 320 240">
+			<path class="sky-line" d="M1442.73-34.39 1217.4 139.79" />
+			<path
+				class="sky-star"
+				transform="matrix(-0.823 0.568 0.568 0.823 1201.811 116.178)"
+				d="M25.884 8.005C26.825 5.338 30.596 5.338 31.538 8.005L34.45 16.252C34.874 17.45 36.007 18.252 37.278 18.252H46.135C49.1 18.252 50.266 22.095 47.802 23.742L41.077 28.237C39.938 28.999 39.46 30.436 39.916 31.728L42.584 39.282C43.544 42.001 40.488 44.375 38.091 42.773L30.377 37.617C29.368 36.943 28.053 36.943 27.045 37.617L19.331 42.773C16.933 44.375 13.877 42.001 14.838 39.282L17.505 31.728C17.962 30.436 17.484 28.999 16.344 28.237L9.62 23.742C7.155 22.095 8.322 18.252 11.286 18.252H20.144C21.415 18.252 22.548 17.45 22.971 16.252L25.884 8.005Z"
+			/>
+		</svg>
 		<img class="mobile-constellation" src={mobileConstellation} alt="" loading="lazy" />
-		<div class="constellation constellation-left">
-			<img class="constellation-lines" src={leftConstellation} alt="" />
-			<img class="constellation-star star-left" src={largeStar} alt="" />
-			<img class="constellation-star star-middle" src={largeStar} alt="" />
-		</div>
-		<img class="star-top" src={smallStar} alt="" />
+		<img class="float star-top" src={smallStar} alt="" />
 		<picture>
-			<source media="(width < 48rem)" srcset={mobileOutlineStar} />
-			<img class="outline-star" src={outlineStar} alt="" />
+			<source media="(width < 60rem)" srcset={mobileOutlineStar} />
+			<img class="float outline-star" src={outlineStar} alt="" />
 		</picture>
-		<img class="sprite-blue" src={blueSprite} alt="" />
-		<img class="sprite-blue-gold" src={blueGoldSprite} alt="" />
-		<img class="desktop-crescent" src={desktopCrescent} alt="" />
-		<img class="sprite-crescent" src={mobileCrescent} alt="" loading="lazy" />
+		<img class="float sprite-blue" src={blueSprite} alt="" />
+		<img class="float sprite-blue-gold" src={blueGoldSprite} alt="" />
+		<img class="float desktop-crescent" src={desktopCrescent} alt="" />
+		<img class="float sprite-crescent" src={mobileCrescent} alt="" loading="lazy" />
 		<picture>
-			<source media="(width < 48rem)" srcset={mobileRibbon} />
-			<img class="sprite-corner" src={cornerSprite} alt="" />
+			<source media="(width < 60rem)" srcset={mobileRibbon} />
+			<img class="float sprite-corner" src={cornerSprite} alt="" />
 		</picture>
+		<img class="float chevron-top" src={mobileChevron} alt="" loading="lazy" />
+		<img class="float chevron-bottom" src={orangeChevron} alt="" />
 		<picture>
-			<source media="(width < 48rem)" srcset={mobileChevron} />
-			<img class="chevron-top" src={orangeChevron} alt="" />
-		</picture>
-		<img class="chevron-bottom" src={orangeChevron} alt="" />
-		<picture>
-			<source media="(width < 48rem)" srcset={mobileZigzag} />
-			<img class="zigzag-bottom" src={orangeZigzag} alt="" />
+			<source media="(width < 60rem)" srcset={mobileZigzag} />
+			<img class="float zigzag-bottom" src={orangeZigzag} alt="" />
 		</picture>
 	</div>
 
@@ -169,951 +170,850 @@
 		<p>Still confused? Take a gander at the all-knowing planet.</p>
 	</header>
 
-	<div class="scene">
-		<div class="orbit-art" aria-hidden="true">
-			<img class="desktop-orbit" src={desktopOrbit} alt="" />
-			<img class="desktop-moon desktop-moon-orange" src={smallOrangePlanet} alt="" />
-			<img class="desktop-moon desktop-moon-blue" src={desktopSmallBluePlanet} alt="" />
-			<div class="orbit-track">
-				<img class="small-planet-orange" src={smallOrangePlanet} alt="" />
-				<img class="orbit" src={orbit} alt="" />
+	<div class="system" class:waiting data-active={active} bind:this={system}>
+		<svg class="rings desktop-rings" viewBox="0 -300 1512 1600" aria-hidden="true">
+			<circle class="ring ring-inner" cx="509.1" cy="698.1" r="208.06" />
+			<circle class="ring ring-middle" cx="509.2" cy="698.4" r="383.5" />
+			<circle class="ring ring-outer" cx="540.7" cy="633.7" r="897.67" />
+		</svg>
+		<svg class="rings phone-rings" viewBox="0 0 402 600" aria-hidden="true">
+			<circle class="ring ring-inner" cx="201" cy="365" r="137" />
+			<circle class="ring ring-middle" cx="201" cy="365" r="190" />
+		</svg>
+
+		<svg class="filters" aria-hidden="true" width="0" height="0">
+			<!-- Roughens the swirl arms' edges like Figma's texture effect. -->
+			<filter id="faq-rough-edge" x="-20%" y="-20%" width="140%" height="140%">
+				<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" />
+				<feDisplacementMap
+					in="SourceGraphic"
+					scale="2.5"
+					xChannelSelector="R"
+					yChannelSelector="G"
+				/>
+			</filter>
+		</svg>
+
+		{#each planets as planet (planet.name)}
+			<div
+				class="answer-planet"
+				class:active={active === planet.name}
+				data-planet={planet.name}
+				style:--answer-y={planet.answer.y}
+				style:--answer-d={planet.answer.d}
+				style:--rim={planet.rim}
+				aria-hidden="true"
+			>
+				<svg class="arms" viewBox="-111.5 -111.5 223 223">
+					{#each armTransforms as transform (transform)}
+						<path d={armPath} {transform} />
+					{/each}
+				</svg>
+				<img class="answer-art" src={planet.image} alt="" />
 			</div>
-			<img class="small-planet small-planet-blue" src={smallBluePlanet} alt="" />
-			<img class="mobile-orbit" src={mobileOrbit} alt="" loading="lazy" />
-			<img class="mobile-moon moon-blue" src={mobileMoonBlue} alt="" loading="lazy" />
-			<img class="mobile-moon moon-blue-rim" src={mobileMoonBlueRim} alt="" loading="lazy" />
-			<img class="mobile-moon moon-gold" src={mobileMoonGold} alt="" loading="lazy" />
-			<img class="mobile-moon moon-orange" src={mobileMoonOrange} alt="" loading="lazy" />
+		{/each}
+
+		<div class="moon-orbit" aria-hidden="true">
+			<div class="moon">
+				<img class="moon-blue" src={blueMoon} alt="" />
+				<img class="moon-orange" src={orangeMoon} alt="" />
+				<span class="moon-gold" style:--moon-shape={`url(${orangeMoon})`}></span>
+			</div>
 		</div>
 
-		{#each planetSlots as slot, index (slot.name)}
-			{@const item = faqItems[slot.name]}
+		{#each planets as planet (planet.name)}
+			{@const item = faqItems[planet.name]}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus and scroll long answers.) -->
 			<div
-				class="planet-card"
-				data-planet={slot.name}
-				style:--planet-x={slot.x}
-				style:--planet-y={slot.y}
-				style:--planet-diameter={slot.diameter}
-				class:featured={index === featuredIndex}
-				class:expanded={index === expandedIndex}
+				class="answer"
+				class:active={active === planet.name}
+				data-planet={planet.name}
+				id={`faq-answer-${planet.name}`}
+				role="region"
+				aria-labelledby={`faq-question-${planet.name}`}
+				tabindex="0"
+				{@attach fadeOverflow}
 			>
-				<div class="planet-art" aria-hidden="true">
-					<picture>
-						{#if slot.name === 'gold'}
-							<source media="(width < 48rem)" srcset={mobileGoldPlanet} />
-						{/if}
-						<img bind:this={planetImages[index]} src={slot.image} alt="" />
-					</picture>
-				</div>
-				<button
-					class="question"
-					type="button"
-					aria-expanded={index === expandedIndex}
-					id={`faq-question-${slot.name}`}
-					aria-controls={`faq-answer-${slot.name}`}
-					onclick={() => toggleAnswer(index)}
-				>
-					<span class="question-label" aria-hidden="true">
-						<span class="label-open">Question →</span>
-						<span class="label-close">Close ×</span>
-					</span>
-					<span class="question-title">{item.question}</span>
-				</button>
-				<div class="answer" id={`faq-answer-${slot.name}`} inert={index !== expandedIndex}>
-					<div class="answer-clip">
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus and scroll long answers.) -->
-						<div
-							class="answer-content"
-							role="region"
-							aria-labelledby={`faq-question-${slot.name}`}
-							tabindex="0"
-						>
-							<div class="answer-copy">
-								{#if 'checklist' in item}
-									<p>We recommend bringing</p>
-									<ul>
-										{#each item.checklist as entry (entry)}
-											<li>{entry}</li>
-										{/each}
-									</ul>
-								{/if}
-								<p>{item.answer}</p>
-							</div>
-						</div>
-					</div>
+				<div class="answer-copy">
+					{#if 'checklist' in item}
+						<p>{item.intro}</p>
+						<ul>
+							{#each item.checklist as entry (entry)}
+								<li>{entry}</li>
+							{/each}
+						</ul>
+					{/if}
+					<p>{item.answer}</p>
 				</div>
 			</div>
 		{/each}
-	</div>
 
-	<div class="question-navigation" role="group" aria-label="Browse FAQ questions">
-		<button type="button" onclick={() => changeQuestion(-1)}>
-			<span aria-hidden="true">‹</span> Previous
-		</button>
-		<p class="visually-hidden" role="status">{announcement}</p>
-		<button type="button" onclick={() => changeQuestion(1)}>
-			Next <span aria-hidden="true">›</span>
-		</button>
+		{#each planets as planet (planet.name)}
+			{@const { question } = planet}
+			<button
+				class="question"
+				type="button"
+				data-planet={planet.name}
+				id={`faq-question-${planet.name}`}
+				aria-expanded={active === planet.name}
+				aria-controls={`faq-answer-${planet.name}`}
+				style:--question-x={question.x}
+				style:--question-y={question.y}
+				style:--question-d={question.d}
+				style:--phone-x={question.phoneX}
+				style:--phone-y={question.phoneY}
+				style:--phone-d={question.phoneD}
+				style:--label-scale={question.label}
+				style:--rim={planet.rim}
+				onclick={() => (active = planet.name)}
+			>
+				<img class="question-art" src={planet.image} alt="" />
+				<span class="question-label">
+					<span class="question-pill" aria-hidden="true">
+						<span class="arrow">←</span> Question
+					</span>
+					<span class="question-title">{faqItems[planet.name].question}</span>
+				</span>
+			</button>
+		{/each}
 	</div>
 </section>
 
 <style>
+	/* Lets the moon's angle animate, so it travels along its ring instead of jumping. */
+	@property --moon-angle {
+		syntax: '<angle>';
+		inherits: true;
+		initial-value: 0deg;
+	}
+
 	section {
+		/* One Figma unit. Phones and tablets use a 402-wide frame, capped at 34rem. */
+		--u: min(calc(100vw / 402), calc(34rem / 402));
 		position: relative;
-		padding-block: clamp(3rem, 7vw, 6rem) clamp(3rem, 6vw, 5rem);
+		isolation: isolate;
+		padding-block: calc(67 * var(--u)) calc(120 * var(--u));
+	}
+
+	section::before {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: -1;
+		height: calc(48 * var(--u));
+		background: var(--mobile-schedule-faq-edge, transparent);
+		mask-image: linear-gradient(#000, transparent);
+		pointer-events: none;
+		content: '';
 	}
 
 	header {
 		position: relative;
 		z-index: 1;
+		width: calc(370 * var(--u));
 		margin-inline: auto;
-		padding-inline: 1rem;
 		text-align: center;
 	}
 
 	h2 {
 		margin: 0;
 		font-family: var(--font-heading);
-		font-size: clamp(1.65rem, 4vw, 3.25rem);
-		line-height: 1.1;
+		font-size: calc(28 * var(--u));
+		letter-spacing: -0.05em;
+		line-height: calc(32 * var(--u));
 	}
 
 	header p {
-		max-width: 36ch;
-		margin: 0.65rem auto 0;
-		font-size: clamp(0.95rem, 2.2vw, 1.2rem);
+		max-width: calc(264 * var(--u));
+		margin: calc(8 * var(--u)) auto 0;
+		font-family: var(--font-heading);
+		font-size: max(0.875rem, calc(16 * var(--u)));
+		font-weight: 700;
+		line-height: 1.25;
 		text-wrap: balance;
 	}
 
-	.scene {
-		position: relative;
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		grid-template-rows: repeat(12, minmax(0, 1fr));
-		width: min(100% - 2rem, 75rem);
-		min-height: clamp(27rem, 46vw, 38rem);
-		margin: clamp(-2.5rem, calc(1rem - 4vw), -1rem) auto 0;
-	}
-
-	.orbit-art {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-
-	.orbit-art img,
-	.section-art img {
-		position: absolute;
-	}
-
-	.orbit-track {
-		position: absolute;
-		inset: 58.5% 0 auto;
-		aspect-ratio: 1436 / 247;
-		transform: translateY(-50%);
-	}
-
-	.orbit {
-		inset: 0;
-		width: 100%;
-		height: 100%;
-	}
-
-	.small-planet {
-		width: clamp(1.5rem, 5vw, 4rem);
-	}
-
-	.small-planet-orange {
-		/* Center on the lower arc in the orbit image. */
-		inset: 95% auto auto 7%;
-		width: clamp(1.15rem, 3vw, 2.75rem);
-		transform: translate(-50%, -50%);
-	}
-
-	.small-planet-blue {
-		inset: 67% auto auto 25%;
-	}
-
-	.desktop-upper-constellation,
-	.desktop-crescent,
-	.desktop-orbit,
-	.desktop-constellation,
-	.mobile-constellation,
-	.mobile-orbit,
-	.mobile-moon,
-	.desktop-moon {
-		display: none;
-	}
+	/* Section art */
 
 	.section-art {
 		position: absolute;
 		inset: 0;
-		width: min(100%, 90rem);
+		width: calc(402 * var(--u));
 		margin-inline: auto;
 		pointer-events: none;
 	}
 
-	.constellation {
+	.section-art > svg,
+	.section-art img {
 		position: absolute;
 	}
 
-	.constellation-left {
-		inset: max(5%, calc(5.5rem - 4vw)) auto auto 0;
-		width: 50%;
-		aspect-ratio: 720 / 520;
-	}
-
-	.constellation-lines {
-		inset: 0;
-		width: 100%;
-	}
-
-	.constellation-star {
-		transform: translate(-50%, -50%);
-	}
-
-	.star-left {
-		inset: 7.7% auto auto 6.7%;
-		width: 10%;
-	}
-
-	.star-middle {
-		inset: 42% auto auto 92.9%;
-		width: 8%;
-	}
-
+	.desktop-upper-constellation,
+	.desktop-sky-lines,
+	.desktop-crescent,
+	.chevron-bottom,
 	.star-top {
-		inset: -2% 26% auto auto;
-		width: clamp(1rem, 3.2%, 2.9rem);
+		display: none;
+	}
+
+	.mobile-constellation {
+		inset: calc(211 * var(--u)) auto auto calc(33.7 * var(--u));
+		width: calc(379.5 * var(--u));
+		transform: translate(-50%, -50%) rotate(-18.5deg);
 	}
 
 	.outline-star {
-		inset: auto auto 8% 5%;
-		width: clamp(2.5rem, 6%, 5.5rem);
+		inset: auto auto calc(52 * var(--u)) calc(40 * var(--u));
+		width: calc(70 * var(--u));
+		transform: translate(-50%, 50%) rotate(-104.97deg);
 	}
 
 	.sprite-blue {
-		inset: 10% auto auto 15%;
-		width: clamp(3rem, 8%, 7rem);
-	}
-
-	.sprite-blue-gold {
-		inset: auto 13% 12% auto;
-		width: clamp(3.5rem, 8%, 7rem);
-		transform: rotate(-12deg);
-	}
-
-	.sprite-crescent {
-		display: none;
-	}
-
-	.sprite-corner {
-		inset: auto auto -4% 5%;
-		width: clamp(5.5rem, 11%, 10rem);
-	}
-
-	.chevron-top {
-		width: clamp(4.25rem, 9%, 8.2rem);
-	}
-
-	.chevron-top {
-		inset: 8% 6% auto auto;
-	}
-
-	.chevron-bottom {
-		display: none;
-	}
-
-	.zigzag-bottom {
-		inset: auto 5% -8% auto;
-		width: clamp(4.25rem, 9%, 8.2rem);
-	}
-
-	@media (width >= 60rem) {
-		section::before {
-			position: absolute;
-			inset: 0 0 auto;
-			z-index: -1;
-			block-size: clamp(8rem, 22vw, 19rem);
-			background: var(--schedule-faq-edge, transparent);
-			mask-image: linear-gradient(#000, transparent);
-			pointer-events: none;
-			content: '';
-		}
-
-		.chevron-top,
-		.star-top {
-			display: var(--faq-top-art-display, block);
-		}
-	}
-
-	.planet-card {
-		--planet-size: clamp(13rem, 26vw, 20rem);
-		--planet-motion-duration: 420ms;
-		position: relative;
-		display: grid;
-		align-content: center;
-		justify-items: center;
-		width: var(--planet-size);
-		min-height: var(--planet-size);
-		place-self: center;
-		padding: 1.5rem 2.15rem;
-		color: var(--color-space);
-		text-align: center;
-	}
-
-	@media (48rem <= width < 60rem) {
-		.outline-star,
-		.sprite-corner,
-		.sprite-blue-gold {
-			translate: 0 calc(clamp(2rem, 5vw, 4rem) + 1rem);
-		}
-	}
-
-	@media (width >= 48rem) {
-		.zigzag-bottom {
-			translate: 0 calc(clamp(2rem, 5vw, 4rem) + 1rem);
-		}
-
-		.planet-card[data-planet='gold'] {
-			grid-area: 3 / 3 / 9 / 4;
-			inset-inline-start: -14%;
-		}
-
-		.planet-card[data-planet='blue'] {
-			grid-area: 2 / 1 / 11 / 2;
-			inset-inline-start: 46%;
-		}
-
-		.planet-card[data-planet='orange'] {
-			grid-area: 5 / 2 / 13 / 3;
-			inset-inline-start: 33%;
-		}
-	}
-
-	.planet-card.expanded {
-		z-index: 1;
-	}
-
-	.planet-art {
-		position: absolute;
-		inset: 50% auto auto 50%;
-		width: var(--planet-size);
-		transform: translate(-50%, -50%) scale(0.72);
-		transition: transform var(--planet-motion-duration) ease-out;
-		pointer-events: none;
-	}
-
-	.expanded .planet-art {
+		inset: calc(150 * var(--u)) auto auto calc(24 * var(--u));
+		width: calc(41 * var(--u));
 		transform: translate(-50%, -50%);
 	}
 
-	.planet-art img {
-		display: block;
-		width: 100%;
+	.sprite-blue-gold {
+		inset: auto auto calc(170 * var(--u)) calc(380 * var(--u));
+		width: calc(48 * var(--u));
+		transform: translate(-50%, 50%);
 	}
 
-	.question {
+	.sprite-crescent {
+		inset: calc(30 * var(--u)) auto auto calc(29.5 * var(--u));
+		width: calc(35.4 * var(--u));
+		transform: translate(-50%, -50%) rotate(148.93deg);
+	}
+
+	.sprite-corner {
+		inset: auto auto calc(-10 * var(--u)) calc(74.7 * var(--u));
+		width: calc(120 * var(--u));
+		transform: translate(-50%, 50%) rotate(18.14deg);
+	}
+
+	.chevron-top {
+		inset: calc(40 * var(--u)) auto auto calc(372 * var(--u));
+		width: calc(40 * var(--u));
+		transform: translate(-50%, -50%) rotate(-17.8deg);
+	}
+
+	.zigzag-bottom {
+		inset: auto calc(14 * var(--u)) calc(-40 * var(--u)) auto;
+		width: calc(80 * var(--u));
+	}
+
+	/* Solar system */
+
+	.system {
+		/* Phone frame: the questions run across the top and the answer planet sits below them. */
+		--ring-x: 201;
+		--ring-y: 365;
+		--moon-radius: 190;
+		--answer-x: 201;
+		--answer-scale: 0.66;
+		--answer-shift: 365 - 697.5 * var(--answer-scale);
+		--copy-x: 201;
+		--copy-top: 300;
+		--copy-width: 160;
+		--copy-height: 140;
+		--copy-size: max(0.8125rem, calc(14 * var(--u)));
 		position: relative;
-		display: grid;
-		justify-items: center;
-		gap: 0.25rem;
-		width: min(100%, calc(var(--planet-size) * 0.52));
-		padding: 0.25rem;
-		border: 0;
-		border-radius: 0.3rem;
-		background: transparent;
-		color: inherit;
-		font: 700 clamp(0.95rem, 1.7vw, 1.3rem) / 1.15 var(--font-heading);
-		overflow-wrap: anywhere;
-		cursor: pointer;
+		width: calc(402 * var(--u));
+		height: calc(575 * var(--u));
+		margin: calc(20 * var(--u)) auto 0;
 	}
 
-	.question:focus-visible {
-		outline-color: var(--color-space);
+	.rings {
+		position: absolute;
+		overflow: visible;
+		pointer-events: none;
 	}
 
-	.question-label {
-		display: grid;
-		padding: 0.3rem 0.45rem;
-		border-radius: 0.2rem;
-		background: var(--color-gold);
-		font-size: 0.8em;
-	}
-
-	.question-label span {
-		grid-area: 1 / 1;
-		transition:
-			opacity 160ms ease,
-			transform 220ms ease;
-	}
-
-	.label-close {
-		opacity: 0;
-		transform: translateY(0.2rem);
-	}
-
-	.expanded .label-open {
-		opacity: 0;
-		transform: translateY(-0.2rem);
-	}
-
-	.expanded .label-close {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	.answer {
-		position: relative;
-		display: grid;
-		grid-template-rows: 0fr;
-		width: min(100%, calc(var(--planet-size) * 0.64));
-		visibility: hidden;
-		transition:
-			grid-template-rows 260ms ease 45ms,
-			visibility 0s linear 305ms;
-	}
-
-	.expanded .answer {
-		grid-template-rows: 1fr;
-		visibility: visible;
-		transition:
-			grid-template-rows 320ms ease,
-			visibility 0s;
-	}
-
-	.answer-clip {
-		min-height: 0;
-		overflow: hidden;
-	}
-
-	.answer-content:focus-visible {
-		outline-offset: -2px;
-	}
-
-	@media (width >= 48rem) {
-		.answer-content {
-			max-height: calc(var(--planet-size) * 0.42);
-			overflow-y: hidden;
-			scrollbar-gutter: stable both-edges;
-			scrollbar-width: thin;
-		}
-
-		.expanded .answer-content {
-			overflow-y: auto;
-		}
-
-		.answer-content:focus-visible {
-			outline-color: var(--color-space);
-		}
-	}
-
-	@media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
-		.expanded .answer-content {
-			transition: overflow-y 0s var(--planet-motion-duration) allow-discrete;
-		}
-	}
-
-	.answer-copy {
-		margin: 0.45rem 0 0;
-		font-size: clamp(0.875rem, 1.4vw, 1rem);
-		line-height: 1.3;
-		overflow-wrap: anywhere;
-		opacity: 0;
-		transform: translateY(0.3rem);
-		transition:
-			opacity 140ms ease,
-			transform 200ms ease;
-	}
-
-	.expanded .answer-copy {
-		opacity: 1;
-		transform: translateY(0);
-		transition-delay: 90ms;
-	}
-
-	.answer-copy p {
-		margin: 0;
-	}
-
-	.answer-copy ul {
-		margin: 0.45em 0 0.65em;
-		padding-inline-start: 1.25em;
-		text-align: start;
-	}
-
-	.question-navigation {
+	.desktop-rings {
 		display: none;
 	}
 
-	.visually-hidden {
+	.phone-rings {
+		inset: 0 auto auto 0;
+		width: calc(402 * var(--u));
+		height: calc(600 * var(--u));
+	}
+
+	.filters {
 		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: -1px;
-		overflow: hidden;
-		clip-path: inset(50%);
+	}
+
+	.ring {
+		fill: none;
+		stroke: rgb(169 193 255 / 0.45);
+		stroke-linecap: round;
+		transform-box: fill-box;
+		transform-origin: center;
+		rotate: 6.15deg;
+	}
+
+	.ring-inner {
+		stroke-width: 5.45;
+		stroke-dasharray: 10.9;
+	}
+
+	.ring-middle {
+		stroke-width: 3.97;
+		stroke-dasharray: 20.1;
+	}
+
+	.ring-outer {
+		stroke-width: 5;
+		stroke-dasharray: 47.05;
+	}
+
+	.phone-rings .ring-inner {
+		stroke-width: 3.6;
+		stroke-dasharray: 7.2;
+	}
+
+	.phone-rings .ring-middle {
+		stroke-width: 2.6;
+		stroke-dasharray: 13;
+	}
+
+	/* The answer planet */
+
+	.answer-planet {
+		--d: calc(var(--answer-d) * var(--answer-scale) * var(--u));
+		position: absolute;
+		top: calc((var(--answer-y) * var(--answer-scale) + var(--answer-shift)) * var(--u));
+		left: calc(var(--answer-x) * var(--u));
+		width: var(--d);
+		height: var(--d);
+		translate: -50% -50%;
+		opacity: 0;
+		scale: 0.6;
+		visibility: hidden;
+		transition:
+			opacity 250ms ease,
+			scale 250ms ease,
+			visibility 0s 250ms;
+	}
+
+	.answer-planet.active {
+		opacity: 1;
+		scale: 1;
+		visibility: visible;
+		transition: none;
+	}
+
+	.answer-art {
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: calc(var(--rim) * 100%);
+		max-width: none;
+		translate: -50% -50%;
+	}
+
+	.arms {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		opacity: 0;
+		filter: url('#faq-rough-edge');
+	}
+
+	.answer-planet[data-planet='gold'] .arms {
+		fill: #ffc531;
+	}
+
+	.answer-planet[data-planet='orange'] .arms {
+		fill: #fe5a25;
+	}
+
+	.answer-planet[data-planet='blue'] .arms {
+		fill: var(--color-indigo);
+	}
+
+	/* Figma frame 1423:4979: a small planet with three arms grows until the arms tuck behind it. */
+	.active .answer-art {
+		animation: planet-grow 1.15s both;
+	}
+
+	.active .arms {
+		animation: arms-grow 1.15s both;
+	}
+
+	@keyframes planet-grow {
+		0% {
+			scale: 0;
+			animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+		}
+
+		15% {
+			scale: 0.195;
+			animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+		}
+
+		50% {
+			scale: 0.554;
+			animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+		}
+
+		85%,
+		100% {
+			scale: 1;
+		}
+	}
+
+	@keyframes arms-grow {
+		0% {
+			opacity: 1;
+			scale: 0;
+			animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+		}
+
+		15% {
+			scale: 1;
+			animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+		}
+
+		50% {
+			scale: 1.526;
+			animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+		}
+
+		85% {
+			opacity: 1;
+			scale: 1.7;
+		}
+
+		100% {
+			opacity: 0;
+			scale: 1.7;
+		}
+	}
+
+	/* The answer text */
+
+	.answer {
+		position: absolute;
+		top: calc(var(--copy-top) * var(--u));
+		left: calc(var(--copy-x) * var(--u));
+		display: flex;
+		flex-direction: column;
+		justify-content: safe center;
+		width: calc(var(--copy-width) * var(--u));
+		height: calc(var(--copy-height) * var(--u));
+		overflow-y: auto;
+		translate: -50% 0;
+		color: var(--color-indigo);
+		font-size: var(--copy-size);
+		line-height: 1.2;
+		opacity: 0;
+		scrollbar-width: none;
+		visibility: hidden;
+		overscroll-behavior: contain;
+		transition:
+			opacity 200ms ease,
+			visibility 0s 200ms;
+	}
+
+	.answer::-webkit-scrollbar {
+		display: none;
+	}
+
+	.answer[data-planet='orange'] {
+		color: #8b2900;
+	}
+
+	.answer:global(.has-more) {
+		mask-image: linear-gradient(#000 calc(100% - 2.6em), transparent calc(100% - 0.2em));
+	}
+
+	.answer:focus-visible {
+		outline-color: var(--color-indigo);
+		outline-offset: 0.25rem;
+	}
+
+	.answer.active {
+		opacity: 1;
+		visibility: visible;
+		animation: answer-in 400ms 850ms both ease-out;
+		transition: none;
+	}
+
+	@keyframes answer-in {
+		from {
+			opacity: 0;
+			translate: -50% 0.4em;
+		}
+	}
+
+	.answer-copy > * {
+		margin: 0;
+	}
+
+	/* Figma leaves one blank line between the paragraphs and the list. */
+	.answer-copy > * + * {
+		margin-top: 1.2em;
+	}
+
+	.answer-copy ul {
+		padding-inline-start: 1.5em;
+	}
+
+	/* The moon travels along the ring to sit between the answer and the chosen question. */
+
+	.moon-orbit {
+		position: absolute;
+		top: calc(var(--ring-y) * var(--u));
+		left: calc(var(--ring-x) * var(--u));
+		rotate: var(--moon-angle);
+		transition: --moon-angle 1.1s cubic-bezier(0.55, 0, 0.3, 1);
+	}
+
+	.system[data-active='gold'] {
+		--moon-angle: -114.4deg;
+		--moon-size: 23;
+	}
+
+	.system[data-active='orange'] {
+		--moon-angle: -90deg;
+		--moon-size: 23;
+	}
+
+	.system[data-active='blue'] {
+		--moon-angle: -65.6deg;
+		--moon-size: 25;
+	}
+
+	.moon {
+		position: absolute;
+		top: 0;
+		left: calc(var(--moon-radius) * var(--u));
+		width: calc(var(--moon-size) * 2 * var(--u));
+		aspect-ratio: 413 / 405;
+		translate: -50% -50%;
+		rotate: calc(-1 * var(--moon-angle));
+		transition: width 600ms ease;
+	}
+
+	.moon > * {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		transition: opacity 600ms ease 250ms;
+	}
+
+	.moon-gold {
+		background: linear-gradient(#cee5ff, #fff 25.5%, #f9b200 73.1%, #fec947);
+		mask: var(--moon-shape) center / 100% 100% no-repeat;
+	}
+
+	[data-active='gold'] .moon-gold,
+	[data-active='orange'] .moon-orange,
+	[data-active='blue'] .moon-blue {
+		opacity: 1;
+	}
+
+	/* The question planets */
+
+	.question {
+		--d: calc(var(--phone-d) * var(--u));
+		position: absolute;
+		top: calc(var(--phone-y) * var(--u));
+		left: calc(var(--phone-x) * var(--u));
+		display: grid;
+		place-items: center;
+		width: var(--d);
+		height: var(--d);
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		color: var(--color-indigo);
+		font-family: var(--font-heading);
+		font-weight: 700;
+		translate: -50% -50%;
+		cursor: pointer;
+	}
+
+	.question-art {
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: calc(var(--rim) * 100%);
+		max-width: none;
+		translate: -50% -50%;
+		transition: scale 300ms cubic-bezier(0.3, 0, 0.2, 1.4);
+	}
+
+	.question:hover .question-art,
+	.question[aria-expanded='true'] .question-art {
+		scale: 1.04;
+	}
+
+	.question:focus-visible {
+		outline-color: var(--color-gold);
+		outline-offset: 0.3rem;
+	}
+
+	.question-label {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: calc(6 * var(--u));
+	}
+
+	.question-pill {
+		display: flex;
+		gap: calc(4 * var(--u));
+		align-items: center;
+		padding: calc(4 * var(--u)) calc(7 * var(--u));
+		border-radius: calc(4 * var(--u));
+		background: #f9bd03;
+		font-size: max(0.6875rem, calc(12 * var(--u)));
+		line-height: 1.2;
 		white-space: nowrap;
 	}
 
-	@media (width < 48rem) {
-		section {
-			--mobile-faq-unit: min(calc(100vw / 402), calc(34rem / 402));
-			isolation: isolate;
-			min-height: calc(614 * var(--mobile-faq-unit));
-			padding-block: calc(67 * var(--mobile-faq-unit)) calc(232 * var(--mobile-faq-unit));
-		}
-
-		section::before {
-			position: absolute;
-			inset: 0 0 auto;
-			z-index: -1;
-			height: calc(48 * var(--mobile-faq-unit));
-			background: var(--mobile-schedule-faq-edge, transparent);
-			mask-image: linear-gradient(#000, transparent);
-			pointer-events: none;
-			content: '';
-		}
-
-		header {
-			width: calc(370 * var(--mobile-faq-unit));
-			padding-inline: 0;
-		}
-
-		h2 {
-			font-size: calc(28 * var(--mobile-faq-unit));
-			letter-spacing: -0.05em;
-			line-height: calc(32 * var(--mobile-faq-unit));
-		}
-
-		header p {
-			max-width: calc(264 * var(--mobile-faq-unit));
-			margin-top: calc(8 * var(--mobile-faq-unit));
-			font-family: var(--font-heading);
-			font-size: max(0.875rem, calc(16 * var(--mobile-faq-unit)));
-			font-weight: 700;
-			line-height: max(1.125rem, calc(20 * var(--mobile-faq-unit)));
-		}
-
-		.scene {
-			--orbit-stage: calc(185 * var(--mobile-faq-unit));
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto;
-			width: min(100%, 34rem);
-			min-height: var(--orbit-stage);
-			margin-top: 0;
-		}
-
-		.orbit-art {
-			height: var(--orbit-stage);
-		}
-
-		.constellation-left,
-		.orbit-track,
-		.small-planet-blue {
-			display: none;
-		}
-
-		.mobile-orbit,
-		.mobile-moon {
-			display: block;
-		}
-
-		.mobile-orbit {
-			inset: calc(128 * var(--mobile-faq-unit)) auto auto 50.66%;
-			width: 102.9%;
-			transform: translate(-50%, -50%) rotate(-6.15deg);
-		}
-
-		.mobile-moon {
-			inset: calc(var(--moon-y) * var(--mobile-faq-unit)) auto auto
-				calc(var(--moon-x) * var(--mobile-faq-unit));
-			width: calc(var(--moon-width) * var(--mobile-faq-unit));
-			transform: translate(-50%, -50%);
-		}
-
-		.moon-blue {
-			--moon-x: 125;
-			--moon-y: 105;
-			--moon-width: 39.5;
-		}
-
-		.moon-blue-rim {
-			--moon-x: 106.5;
-			--moon-y: 160.5;
-			--moon-width: 42.6;
-		}
-
-		.moon-gold {
-			--moon-x: 29.5;
-			--moon-y: 160.5;
-			--moon-width: 23.1;
-		}
-
-		.moon-orange {
-			--moon-x: 224.3;
-			--moon-y: 154.3;
-			--moon-width: 44.2;
-		}
-
-		.section-art {
-			width: min(100%, 34rem);
-		}
-
-		.mobile-constellation {
-			inset: calc(211 * var(--mobile-faq-unit)) auto auto calc(33.7 * var(--mobile-faq-unit));
-			display: block;
-			width: calc(379.5 * var(--mobile-faq-unit));
-			transform: translate(-50%, -50%) rotate(-18.5deg);
-		}
-
-		.star-top {
-			display: none;
-		}
-
-		.outline-star {
-			inset: auto auto calc(142 * var(--mobile-faq-unit)) calc(51.8 * var(--mobile-faq-unit));
-			width: calc(83.9 * var(--mobile-faq-unit));
-			transform: translate(-50%, 50%) rotate(-104.97deg);
-		}
-
-		.sprite-blue {
-			inset: calc(127 * var(--mobile-faq-unit)) auto auto calc(61 * var(--mobile-faq-unit));
-			width: calc(41 * var(--mobile-faq-unit));
-			transform: translate(-50%, -50%);
-		}
-
-		.sprite-blue-gold {
-			inset: auto auto calc(93 * var(--mobile-faq-unit)) calc(301 * var(--mobile-faq-unit));
-			width: calc(59 * var(--mobile-faq-unit));
-			transform: translate(-50%, 50%);
-		}
-
-		.sprite-crescent {
-			inset: calc(30 * var(--mobile-faq-unit)) auto auto calc(29.5 * var(--mobile-faq-unit));
-			display: block;
-			width: calc(35.4 * var(--mobile-faq-unit));
-			transform: translate(-50%, -50%) rotate(148.93deg);
-		}
-
-		.sprite-corner {
-			inset: auto auto calc(58 * var(--mobile-faq-unit)) calc(74.7 * var(--mobile-faq-unit));
-			width: calc(144.9 * var(--mobile-faq-unit));
-			transform: translate(-50%, 50%) rotate(18.14deg);
-		}
-
-		.chevron-top {
-			inset: calc(126.4 * var(--mobile-faq-unit)) auto auto calc(365.1 * var(--mobile-faq-unit));
-			width: calc(47.4 * var(--mobile-faq-unit));
-			transform: translate(-50%, -50%) rotate(-17.8deg);
-		}
-
-		.zigzag-bottom {
-			inset: auto 6% calc(-1 * clamp(15rem, 70vw, 21.5rem)) auto;
-			width: clamp(4.5rem, 23.7%, 7.5rem);
-		}
-
-		.planet-card {
-			--planet-size: calc(127.7 * var(--mobile-faq-unit));
-			--featured-planet-offset: calc(21 * var(--mobile-faq-unit));
-			display: none;
-			align-content: start;
-			justify-items: end;
-			width: 100%;
-			min-height: var(--orbit-stage);
-			padding: 0 calc(23.2 * var(--mobile-faq-unit)) 0.5rem;
-		}
-
-		.planet-card.featured {
-			display: grid;
-			grid-area: 1 / 1;
-		}
-
-		.planet-art {
-			inset: var(--featured-planet-offset) calc(23.2 * var(--mobile-faq-unit)) auto auto;
-			transform: scale(1);
-		}
-
-		.expanded .planet-art {
-			transform: scale(calc(1 / 0.93));
-		}
-
-		.question {
-			inset-block-start: var(--featured-planet-offset);
-			align-content: center;
-			gap: calc(4 * var(--mobile-faq-unit));
-			width: var(--planet-size);
-			min-height: var(--planet-size);
-			padding-inline: calc(14 * var(--mobile-faq-unit));
-			border-radius: 50%;
-			font-size: max(0.875rem, calc(16 * var(--mobile-faq-unit)));
-			letter-spacing: -0.05em;
-		}
-
-		.question-label {
-			padding: calc(3.4 * var(--mobile-faq-unit)) calc(5.2 * var(--mobile-faq-unit));
-			border-radius: calc(2.3 * var(--mobile-faq-unit));
-			background: #f9bd03;
-			font-size: inherit;
-			letter-spacing: normal;
-			white-space: nowrap;
-		}
-
-		.question:focus-visible {
-			outline-color: var(--color-gold);
-		}
-
-		.answer {
-			justify-self: center;
-			width: min(100%, 34ch);
-		}
-
-		.answer-copy {
-			margin-top: max(0.75rem, calc(var(--orbit-stage) - var(--planet-size)));
-			padding: 0.75rem 1rem;
-			border-radius: 0.65rem;
-			background: var(--color-space);
-			color: var(--color-white);
-			line-height: 1.5;
-		}
-
-		.question-navigation {
-			display: flex;
-			justify-content: center;
-			gap: 0.5rem;
-			margin-top: 0;
-		}
-
-		.question-navigation button {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			gap: 0.25rem;
-			min-width: 44px;
-			min-height: 44px;
-			padding: 0 0.45rem;
-			border: 0;
-			border-radius: 0.25rem;
-			background: transparent;
-			color: var(--color-white);
-			font: 600 0.75rem / 1 var(--font-body);
-			text-shadow: 0 1px 3px var(--color-space);
-			cursor: pointer;
-		}
-
-		.question-navigation button span {
-			font-size: 1rem;
-		}
-
-		.question-navigation button:is(:hover, :focus-visible) {
-			text-decoration: underline;
-			text-underline-offset: 0.2em;
-		}
+	.arrow {
+		color: #000;
 	}
+
+	.question-title {
+		max-width: calc(var(--phone-d) * 0.78 * var(--u));
+		font-size: max(0.8125rem, calc(14 * var(--u)));
+		letter-spacing: -0.05em;
+		line-height: 1.15;
+		text-align: center;
+		text-wrap: balance;
+	}
+
+	/* Desktop: Figma frames 39–41 */
 
 	@media (width >= 60rem) {
 		section {
-			--faq-unit: min(calc(100vw / 1512), 1px);
-			isolation: isolate;
-			padding-block: 0;
+			--u: min(calc(100vw / 1512), 1px);
+			height: calc(982 * var(--u));
+			padding: 0;
+		}
+
+		section::before {
+			height: clamp(8rem, 22vw, 19rem);
+			background: var(--schedule-faq-edge, transparent);
+		}
+
+		.section-art,
+		.system {
+			width: calc(1512 * var(--u));
 		}
 
 		header {
 			position: absolute;
-			inset: calc(21 * var(--faq-unit)) 0 auto;
+			inset: calc(99 * var(--u)) auto auto calc(50% - 654 * var(--u));
+			width: calc(490 * var(--u));
+			text-align: start;
 		}
 
 		h2 {
-			font-size: calc(42 * var(--faq-unit));
-			letter-spacing: -0.05em;
+			font-size: calc(42 * var(--u));
+			line-height: calc(52 * var(--u));
+			/* Figma sets it on one line; the web build of Gilroy runs a little wider. */
+			white-space: nowrap;
 		}
 
 		header p {
-			max-width: calc(390 * var(--faq-unit));
-			margin-top: calc(12 * var(--faq-unit));
-			font-family: var(--font-heading);
-			font-size: max(1rem, calc(24 * var(--faq-unit)));
-			font-weight: 700;
-			line-height: 1.24;
+			width: calc(390 * var(--u));
+			max-width: none;
+			margin: calc(10 * var(--u)) 0 0 calc(50 * var(--u));
+			font-size: max(1rem, calc(24 * var(--u)));
+			line-height: calc(30 * var(--u));
+			text-align: center;
 		}
 
-		.scene {
-			display: block;
-			width: min(100%, 1512px);
-			min-height: 0;
-			aspect-ratio: 1512 / 982;
-			margin: 0 auto;
-		}
+		/* Desktop art, centred on the Figma positions */
 
-		.section-art {
-			width: min(100%, 1512px);
-		}
-
-		.constellation-left,
-		.orbit-track,
-		.small-planet-blue {
+		.mobile-constellation,
+		.sprite-crescent,
+		.chevron-top,
+		.zigzag-bottom,
+		.phone-rings {
 			display: none;
 		}
 
-		.desktop-constellation,
-		.desktop-orbit,
-		.desktop-moon {
-			display: block;
-		}
-
-		.desktop-constellation {
-			inset: 37.4% auto auto 7.4%;
-			width: 87.6%;
-			transform: translate(-50%, -50%) rotate(-18.5deg);
-		}
-
 		.desktop-upper-constellation {
-			inset: calc(-18.25 * var(--faq-unit)) auto auto 72.7%;
+			inset: calc(-142.25 * var(--u)) auto auto calc(1099.29 * var(--u));
 			display: block;
-			width: calc(856.17 * var(--faq-unit));
+			width: calc(856.17 * var(--u));
 			transform: translate(-50%, -50%) rotate(174.08deg);
 		}
 
-		.desktop-crescent {
-			inset: calc(-84 * var(--faq-unit)) auto auto calc(156.85 * var(--faq-unit));
+		.desktop-sky-lines {
+			inset: calc(-60 * var(--u)) auto auto calc(1150 * var(--u));
 			display: block;
-			width: calc(123.66 * var(--faq-unit));
+			width: calc(320 * var(--u));
+			overflow: visible;
+		}
+
+		.sky-line {
+			fill: none;
+			stroke: rgb(255 255 255 / 0.45);
+			stroke-width: 2.09;
+			stroke-dasharray: 12 30;
+			stroke-linecap: round;
+		}
+
+		.sky-star {
+			fill: rgb(169 193 255 / 0.45);
+			stroke: rgb(114 156 255 / 0.45);
+			stroke-width: 2.09;
+		}
+
+		.desktop-crescent {
+			inset: calc(-84 * var(--u)) auto auto calc(156.85 * var(--u));
+			display: block;
+			width: calc(123.66 * var(--u));
 			transform: translate(-50%, -50%) rotate(148.93deg);
 		}
 
-		.desktop-orbit {
-			inset: 54.2% auto auto 50%;
-			width: 95.5%;
-			transform: translate(-50%, -50%) rotate(-6.15deg);
-		}
-
-		.desktop-moon {
-			transform: translate(-50%, -50%);
-		}
-
-		.desktop-moon-orange {
-			inset: 65% auto auto 7.4%;
-			width: 6.2%;
-		}
-
-		.desktop-moon-blue {
-			inset: 65.9% auto auto 30.6%;
-			width: 9.1%;
-		}
-
 		.sprite-blue {
-			inset: 11.5% auto auto 16%;
-			width: 6%;
+			inset: calc(422.5 * var(--u)) auto auto calc(102.1 * var(--u));
+			width: calc(142.2 * var(--u));
+			transform: translate(-50%, -50%);
 		}
 
 		.sprite-blue-gold {
-			inset: 77.7% auto auto 80%;
-			width: 6%;
+			inset: calc(820.2 * var(--u)) auto auto calc(1415.6 * var(--u));
+			width: calc(90.5 * var(--u));
+			transform: translate(-50%, -50%) rotate(-90deg);
 		}
 
 		.outline-star {
-			inset: 80% auto auto 4.3%;
-			width: 6.7%;
+			inset: calc(853.2 * var(--u)) auto auto calc(124.2 * var(--u));
+			width: calc(99.1 * var(--u));
+			transform: translate(-50%, -50%);
 		}
 
 		.sprite-corner {
-			inset: 91% auto auto 5.3%;
-			width: 11.6%;
+			inset: calc(893.6 * var(--u)) auto auto calc(80 * var(--u));
+			width: calc(175 * var(--u));
+			transform: none;
 		}
 
 		.chevron-bottom {
-			inset: 90% 3.5% auto auto;
+			inset: calc(884 * var(--u)) calc(53 * var(--u)) auto auto;
 			display: block;
-			width: clamp(4.25rem, 9%, 8.2rem);
+			width: calc(136 * var(--u));
 			transform: scaleX(-1) rotate(-18deg);
 		}
 
-		.planet-card[data-planet] {
-			--planet-size: calc(var(--planet-diameter) * var(--faq-unit));
+		/* Desktop system */
+
+		.system {
+			--ring-x: 509.2;
+			--ring-y: 698.4;
+			--moon-radius: 378;
+			--answer-x: 509.5;
+			--answer-scale: 1;
+			--answer-shift: 0;
+			--copy-x: 509.5;
+			--copy-top: 619;
+			--copy-width: 234;
+			--copy-height: 190;
+			--copy-size: max(0.8125rem, calc(16 * var(--u)));
 			position: absolute;
-			inset: calc(var(--planet-y) * var(--faq-unit)) auto auto
-				calc(var(--planet-x) * var(--faq-unit));
-			width: var(--planet-size);
-			min-height: 0;
-			aspect-ratio: 1;
-			padding: 0;
-			transform: translate(-50%, -50%);
+			inset: 0 auto auto 50%;
+			height: calc(982 * var(--u));
+			margin: 0;
+			translate: -50% 0;
 		}
 
-		.planet-art {
-			transform: translate(-50%, -50%);
+		.desktop-rings {
+			inset: calc(-300 * var(--u)) auto auto 0;
+			display: block;
+			width: calc(1512 * var(--u));
+			height: calc(1600 * var(--u));
+			/* The outer arc runs past the frame; fade it out beyond the section edges. */
+			mask-image: linear-gradient(transparent 15%, #000 18.75%, #000 80.1%, transparent 92%);
 		}
 
-		.expanded .planet-art {
-			transform: translate(-50%, -50%) scale(calc(1 / 0.72));
+		.system[data-active='gold'] {
+			--moon-angle: -51.7deg;
+			--moon-size: 47;
+		}
+
+		.system[data-active='orange'] {
+			--moon-angle: -24.9deg;
+			--moon-size: 47;
+		}
+
+		.system[data-active='blue'] {
+			--moon-angle: 18.34deg;
+			--moon-size: 49.7;
 		}
 
 		.question {
-			position: absolute;
-			inset: 0;
-			align-content: center;
-			gap: calc(16 * var(--faq-unit));
-			width: auto;
-			padding-inline: 14%;
-			border-radius: 50%;
-			font-size: max(1rem, calc(30 * var(--faq-unit)));
-			letter-spacing: -0.045em;
-		}
-
-		.question-title {
-			max-width: calc(202 * var(--faq-unit));
-			text-wrap: balance;
+			--d: calc(var(--question-d) * var(--u));
+			top: calc(var(--question-y) * var(--u));
+			left: calc(var(--question-x) * var(--u));
 		}
 
 		.question-label {
-			padding: calc(12 * var(--faq-unit)) calc(18 * var(--faq-unit));
-			border-radius: calc(8 * var(--faq-unit));
-			background: var(--color-amber);
-			letter-spacing: normal;
+			gap: calc(16 * var(--label-scale) * var(--u));
 		}
 
-		.expanded .question {
-			inset: -17%;
-			align-content: start;
-			padding-block-start: 15%;
+		.question-pill {
+			gap: calc(8 * var(--label-scale) * var(--u));
+			padding: calc(12 * var(--label-scale) * var(--u)) calc(18 * var(--label-scale) * var(--u));
+			border-radius: calc(8 * var(--label-scale) * var(--u));
+			font-size: max(0.875rem, calc(24 * var(--label-scale) * var(--u)));
 		}
 
-		.expanded .question-title {
-			position: absolute;
-			opacity: 0;
+		.question-title {
+			max-width: calc(200 * var(--label-scale) * var(--u));
+			font-size: max(1rem, calc(32 * var(--label-scale) * var(--u)));
+			line-height: 1.22;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.ring-inner {
+			animation: ring-turn 90s linear infinite;
 		}
 
-		.expanded .question-label {
-			padding: 0.2em 0.45em;
-			background: transparent;
-			font-size: 0.55em;
+		.ring-middle {
+			animation: ring-turn 150s linear infinite;
 		}
 
-		.answer {
-			position: absolute;
-			inset: 50% auto auto 50%;
-			width: 84%;
-			text-align: start;
-			transform: translate(-50%, -50%);
+		.ring-outer {
+			animation: ring-turn 240s linear infinite;
 		}
 
-		.answer-content {
-			max-height: calc(var(--planet-size) * 0.66);
-			scrollbar-gutter: auto;
+		.waiting .active :is(.answer-art, .arms),
+		.waiting .answer.active {
+			animation-play-state: paused;
 		}
+	}
 
-		.answer-copy {
-			margin: 0;
-			font-size: max(0.875rem, calc(16 * var(--faq-unit)));
+	@keyframes ring-turn {
+		to {
+			rotate: 366.15deg;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.planet-art,
-		.question-label span,
+		.active :is(.answer-art, .arms),
+		.answer.active {
+			animation: none;
+		}
+
+		.answer-planet,
 		.answer,
-		.expanded .answer,
-		.answer-copy {
+		.moon-orbit,
+		.moon,
+		.moon > *,
+		.question-art {
 			transition: none;
 		}
 	}
