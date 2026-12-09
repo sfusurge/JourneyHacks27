@@ -122,10 +122,12 @@
 			scale: 1,
 			image: blueChevron,
 			rest: { centre: [1160.6, 1266.9], turn: -139.91, rotateY: figmaPose.rotateY },
-			hover: { centre: [827.6, 1279.2], turn: -97.83, rotateY: 30 },
+			// Figma frame 36 puts it here, 275 units under the grown mentor button. That button sits
+			// 104 units higher than in Figma, so the chevron does too.
+			hover: { centre: [827.6, 1175.2], turn: -97.83, rotateY: 30 },
 			path: [
-				[1135, 1420],
-				[900, 1420]
+				[1150, 1250],
+				[940, 1200]
 			],
 			phone: { centre: [318, 498], turn: -139.91, rotateY: figmaPose.rotateY, size: 0.4 }
 		},
@@ -293,7 +295,6 @@
 					const fades = (kind: Kind | null) => ({
 						hacker: kind === 'mentor',
 						mentor: kind === 'hacker',
-						subtitle: kind === 'mentor',
 						decoration: kind !== null
 					});
 					const fading = {
@@ -302,7 +303,6 @@
 							stage.querySelector('.chevron.hacker')
 						],
 						mentor: [mentor, stage.querySelector('.chevron.mentor')],
-						subtitle: [subtitle],
 						decoration: [decoration]
 					};
 					setActive = (kind) => {
@@ -331,8 +331,15 @@
 							ease: gentleSpring,
 							overwrite: 'auto'
 						});
-						gsap.to([stage.querySelector('.application.hacker'), subtitle], {
+						gsap.to(stage.querySelector('.application.hacker'), {
 							'--shift': kind === 'hacker' ? 1 : 0,
+							duration: springDuration,
+							ease: gentleSpring,
+							overwrite: 'auto'
+						});
+						// The subtitle stays above whichever button is active, as in frame 35.
+						gsap.to(subtitle, {
+							'--shift': kind ? 1 : 0,
 							duration: springDuration,
 							ease: gentleSpring,
 							overwrite: 'auto'
@@ -372,63 +379,65 @@
 			<div class="otter otter-small"><img src={smallOtter} alt="" /></div>
 		</div>
 
-		<h2 id="apply-heading" class="visually-hidden">Apply Now</h2>
-		<p class="subtitle">It's time to reach<br />for the stars...</p>
+		<div class="cluster">
+			<h2 id="apply-heading" class="visually-hidden">Apply Now</h2>
+			<p class="subtitle">It's time to reach<br />for the stars...</p>
 
-		<div class="decoration" aria-hidden="true">
-			{#each decorations as decoration (decoration.name)}
-				<img class={decoration.name} src={decoration.src} alt="" style={decoration.style} />
+			<div class="decoration" aria-hidden="true">
+				{#each decorations as decoration (decoration.name)}
+					<img class={decoration.name} src={decoration.src} alt="" style={decoration.style} />
+				{/each}
+			</div>
+
+			{#each applications as application (application.kind)}
+				{@const date = figmaEventDraft.applicationLabelDates[application.kind]}
+				{#snippet pill()}
+					<span class="pill">
+						<span class="pill-back"></span>
+						<span class="pill-front">
+							<span class="title">{application.title}</span>
+							<time datetime={date}>{formatDeadline(date)}</time>
+						</span>
+					</span>
+				{/snippet}
+				{#if application.url}
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- These configured URLs are external, not SvelteKit routes. -->
+					<a
+						class="application {application.kind}"
+						href={application.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						onpointerenter={(event) => hover(event, application.kind)}
+						onpointerleave={(event) => hover(event, null)}
+						onfocus={() => (focused = application.kind)}
+						onblur={() => (focused = null)}
+					>
+						{@render pill()}
+						<span class="visually-hidden"> (opens in a new tab)</span>
+					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				{:else}
+					<div
+						class="application {application.kind}"
+						role="group"
+						aria-label={application.title}
+						onpointerenter={(event) => hover(event, application.kind)}
+						onpointerleave={(event) => hover(event, null)}
+					>
+						{@render pill()}
+					</div>
+				{/if}
+			{/each}
+
+			{#each chevrons as chevron (chevron.kind)}
+				<div class="chevron {chevron.kind}" style={chevronStyle(chevron)} aria-hidden="true">
+					<div class="chevron-float">
+						<img src={chevron.image} alt="" loading="lazy" decoding="async" />
+						<canvas></canvas>
+					</div>
+				</div>
 			{/each}
 		</div>
-
-		{#each applications as application (application.kind)}
-			{@const date = figmaEventDraft.applicationLabelDates[application.kind]}
-			{#snippet pill()}
-				<span class="pill">
-					<span class="pill-back"></span>
-					<span class="pill-front">
-						<span class="title">{application.title}</span>
-						<time datetime={date}>{formatDeadline(date)}</time>
-					</span>
-				</span>
-			{/snippet}
-			{#if application.url}
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- These configured URLs are external, not SvelteKit routes. -->
-				<a
-					class="application {application.kind}"
-					href={application.url}
-					target="_blank"
-					rel="noopener noreferrer"
-					onpointerenter={(event) => hover(event, application.kind)}
-					onpointerleave={(event) => hover(event, null)}
-					onfocus={() => (focused = application.kind)}
-					onblur={() => (focused = null)}
-				>
-					{@render pill()}
-					<span class="visually-hidden"> (opens in a new tab)</span>
-				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			{:else}
-				<div
-					class="application {application.kind}"
-					role="group"
-					aria-label={application.title}
-					onpointerenter={(event) => hover(event, application.kind)}
-					onpointerleave={(event) => hover(event, null)}
-				>
-					{@render pill()}
-				</div>
-			{/if}
-		{/each}
-
-		{#each chevrons as chevron (chevron.kind)}
-			<div class="chevron {chevron.kind}" style={chevronStyle(chevron)} aria-hidden="true">
-				<div class="chevron-float">
-					<img src={chevron.image} alt="" loading="lazy" decoding="async" />
-					<canvas></canvas>
-				</div>
-			</div>
-		{/each}
 	</div>
 </section>
 
@@ -468,9 +477,23 @@
 	   is the container, so 100cqw is its width. */
 	.stage {
 		--unit: calc(100cqw / 1512);
+		/* Everything that moves spans 995 units, from the orange chevron's top (181.7 units down)
+		   to the blue chevron's bottom. Where the screen below the 5rem nav bar (and 1.5rem of room
+		   at the bottom) is shorter than that, the layout shrinks until it all fits at once. */
+		/* Both lengths are in screen units, so the zoom on wide screens (see +page.svelte) cancels out. */
+		--fit: min(1, tan(atan2(100svh - 6.5rem, 995 * 100vw / 1512)));
 		position: relative;
-		/* Figma's footer starts 1465.7 units below the top of the hill. */
-		height: calc(1465.7 * var(--unit));
+		/* Figma's footer starts 1465.7 units below the top of the hill. A smaller layout leaves less
+		   space above it. */
+		height: calc((1465.7 - (1 - var(--fit)) * 995) * var(--unit));
+	}
+
+	.cluster {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		scale: var(--fit);
+		transform-origin: calc(756 * var(--unit)) calc(181.7 * var(--unit));
 	}
 
 	/* Behind the hill, so only their heads show above it. */
@@ -549,6 +572,7 @@
 	.application {
 		--scale: 1;
 		position: absolute;
+		pointer-events: auto;
 		top: calc(var(--y) * var(--unit));
 		left: calc(var(--x) * var(--unit));
 		width: calc(704 * var(--scale) * var(--unit));
@@ -614,7 +638,8 @@
 	}
 
 	/* The pill is drawn at the hacker button's size and scaled. Hovered, the mentor one grows to
-	   that size and moves to Figma frame 36's place: 9.6 right and 94.7 up, which is (21.75, -92.67)
+	   that size and moves to (757.5, 900): Figma frame 36's place, 104 units higher so it takes the
+	   hacker button's spot under the subtitle. That is 9.6 right and 198.7 up, or (35.18, -195.8)
 	   along its turned axes. */
 	.pill {
 		position: absolute;
@@ -624,8 +649,8 @@
 		height: calc(174 * var(--unit));
 		transform: translate(-50%, -50%)
 			translate(
-				calc(var(--grow, 0) * 21.75 * var(--unit)),
-				calc(var(--grow, 0) * -92.67 * var(--unit))
+				calc(var(--grow, 0) * 35.18 * var(--unit)),
+				calc(var(--grow, 0) * -195.8 * var(--unit))
 			)
 			scale(calc(var(--scale) + var(--grow, 0) * (1 - var(--scale))));
 	}
@@ -746,6 +771,7 @@
 
 		.stage {
 			--phone-unit: min(100cqw / 402, 1.25px);
+			--fit: 1;
 			--phone-left: calc(50cqw - 201 * var(--phone-unit));
 			--unit: var(--phone-unit);
 			height: calc(620 * var(--phone-unit));
