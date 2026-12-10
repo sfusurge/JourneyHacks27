@@ -504,8 +504,14 @@
 		/* Everything that moves spans 995 units, from the orange chevron's top (181.7 units down)
 		   to the blue chevron's bottom. Where the screen below the 5rem nav bar (and 1.5rem of room
 		   at the bottom) is shorter than that, the layout shrinks until it all fits at once. */
-		/* Both lengths are in screen units, so the zoom on wide screens (see +page.svelte) cancels out. */
-		--fit: min(1, tan(atan2(100svh - 6.5rem, 995 * 100vw / 1512)));
+		/* Both lengths are in screen pixels (see viewport.ts), so the zoom on wide screens (see
+		   +page.svelte) cancels out. Until they are known, the layout stays full size. */
+		--fit: clamp(
+			0.25,
+			(var(--screen-height, 99999) - 6.5 * var(--rem, 16)) /
+				(995 * var(--screen-width, 1512) / 1512),
+			1
+		);
 		position: relative;
 		/* Figma's footer starts 1465.7 units below the top of the hill. A smaller layout leaves less
 		   space above it. */

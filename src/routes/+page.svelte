@@ -10,9 +10,11 @@
 	import Applications from '#lib/components/sections/Applications.svelte';
 	import Footer from '#lib/components/sections/Footer.svelte';
 	import { onMount } from 'svelte';
+	import { watchViewport } from '#lib/viewport.ts';
 
 	onMount(() => {
 		if (!location.hash) window.scrollTo(0, 0);
+		return watchViewport();
 	});
 </script>
 
@@ -77,7 +79,8 @@
 		/* Scale the desktop composition as a whole, without adding gutters. */
 		.faq-and-apply,
 		.page > :global(footer) {
-			zoom: tan(atan2(100vw, var(--desktop-scene-width)));
+			/* 100vw / 108rem (--desktop-scene-width), from the sizes viewport.ts publishes. */
+			zoom: calc(var(--screen-width, 1728) / (108 * var(--rem, 16)));
 		}
 	}
 
