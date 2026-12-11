@@ -1,0 +1,75 @@
+From 8d7fbb604aa8a74e07ba334f6cfbe3e5777c38fe Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 09:46:09 +0000
+Subject: [PATCH] Give the FAQ moon room below the question planets on phones
+
+On phones the moon sits right under the open question, and in the middle
+slot it overlapped that planet. The rings, moon and answer now sit 30 units
+lower, so there is space between the question planets and the moon.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cd1YrbFAzyu1ac7kuVqCfq
+---
+ src/lib/components/sections/PlanetFaq.svelte | 21 ++++++++++++--------
+ 1 file changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/src/lib/components/sections/PlanetFaq.svelte b/src/lib/components/sections/PlanetFaq.svelte
+index 0e27f26..67458c6 100644
+--- a/src/lib/components/sections/PlanetFaq.svelte
++++ b/src/lib/components/sections/PlanetFaq.svelte
+@@ -222,8 +222,8 @@
+ 			{ name: 'outer', cx: 540.7, cy: 633.7, r: 897.67, period: 240 }
+ 		],
+ 		phone: [
+-			{ name: 'inner', cx: 201, cy: 365, r: 137, period: 90 },
+-			{ name: 'middle', cx: 201, cy: 365, r: 190, period: 150 }
++			{ name: 'inner', cx: 201, cy: 395, r: 137, period: 90 },
++			{ name: 'middle', cx: 201, cy: 395, r: 190, period: 150 }
+ 		]
+ 	};
+ 
+@@ -783,22 +783,27 @@
+ 	/* Solar system */
+ 
+ 	.system {
+-		/* Phone frame: the questions run across the top and the answer planet sits below them. */
++		/*
++		 * Phone frame: the questions run across the top and the answer planet sits below them. The
++		 * rings, moon and answer sit 30 units lower than in Figma (--ring-y 365, --copy-top 300, a
++		 * 575-unit frame), so the moon clears the question planets. Change --ring-y with the rings'
++		 * phone cy in the script.
++		 */
+ 		--ring-x: 201;
+-		--ring-y: 365;
++		--ring-y: 395;
+ 		--moon-radius: 190;
+ 		--answer-x: 201;
+ 		--answer-scale: 0.66;
+-		--answer-shift: 365 - 697.5 * var(--answer-scale);
++		--answer-shift: var(--ring-y) - 697.5 * var(--answer-scale);
+ 		--copy-x: 201;
+-		--copy-top: 300;
++		--copy-top: 330;
+ 		--copy-width: 160;
+ 		--copy-height: 140;
+ 		--copy-size: max(0.8125rem, calc(14 * var(--u)));
+ 		--phone-d: 124;
+ 		position: relative;
+ 		width: calc(402 * var(--u));
+-		height: calc(575 * var(--u));
++		height: calc(605 * var(--u));
+ 		margin: calc(20 * var(--u)) auto 0;
+ 	}
+ 
+@@ -814,7 +819,7 @@
+ 	.phone-rings {
+ 		inset: 0 auto auto 0;
+ 		width: calc(402 * var(--u));
+-		height: calc(600 * var(--u));
++		height: calc(630 * var(--u));
+ 	}
+ 
+ 	.filters {
+-- 
+2.43.0
+

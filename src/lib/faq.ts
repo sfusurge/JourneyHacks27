@@ -8,7 +8,7 @@ export const faqItems = {
 			'Great projects are more than just coding. We welcome all kinds of programmers, entrepreneurs, designers and everyone. If you run into any problems or questions, mentors are always there to help. There will also be workshops for beginners on how to start their first project!'
 	},
 	orange: {
-		question: 'How much experience do I need to participate at JourneyHacks?',
+		question: 'How much experience do I need?',
 		answer:
 			'JourneyHacks is beginner-friendly and for the curious. It’s the perfect place to start your first tech project. We’ll have mentors and workshops to guide you, so come eager to learn, and you’ll leave with new skills, knowledge, and the confidence to keep building.'
 	},
