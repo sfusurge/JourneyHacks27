@@ -1,14 +1,17 @@
 <script lang="ts">
-	import { floatSprites, gsap, ScrollTrigger } from '#lib/gsap.ts';
+	import { cubicBezier, floatSprites, gsap, ScrollTrigger } from '#lib/gsap.ts';
 	import { onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import upperDesktopConstellation from '#lib/assets/space/constellations/schedule/desktop-faq-constellation.svg';
 	import mobileConstellation from '#lib/assets/space/constellations/faq-mobile-left.svg';
 	import bluePlanet from '#lib/assets/space/planets/blue-rimmed-planet.webp';
 	import goldPlanet from '#lib/assets/space/planets/gold-rimmed-planet.webp';
+	import lightBluePlanet from '#lib/assets/space/planets/light-blue-rimmed-planet.webp';
 	import orangePlanet from '#lib/assets/space/planets/orange-rimmed-planet.webp';
+	import purplePlanet from '#lib/assets/space/planets/purple-rimmed-planet.webp';
 	import blueMoon from '#lib/assets/space/planets/small-white-to-blue-planet.webp';
 	import orangeMoon from '#lib/assets/space/planets/small-white-to-orange-planet.webp';
+	import purpleMoon from '#lib/assets/space/planets/small-white-to-purple-planet.webp';
 	import outlineStar from '#lib/assets/space/stars/blue-outline-star.svg';
 	import mobileOutlineStar from '#lib/assets/space/stars/faq-mobile-outline-star.svg';
 	import smallStar from '#lib/assets/space/stars/small-translucent-star.svg';
@@ -27,67 +30,174 @@
 	type PlanetName = keyof typeof faqItems;
 
 	/*
-	 * Positions are Figma frame units. Desktop values come from frames 39–41 (1512 × 982): `x`/`y` are
-	 * centres and `d` is the ellipse diameter. The planet artwork includes its grainy rim, so it is
-	 * drawn `rim` times wider than the ellipse. Phone values use a 402-wide frame.
+	 * The question planets, in the order they travel: each follows the one before it down the path.
+	 * `art` places the artwork, which includes its grainy rim, over the planet's circle: `w` is its
+	 * width and `dx`/`dy` nudge its centre, all as percentages of the circle. `answer` is the open
+	 * planet's height and diameter in Figma units.
 	 *
 	 * `title` (desktop) and `phoneTitle` (phones) resize one planet's question text without touching
-	 * its "Question" tag: 1 is the Figma size, 0.75 is a quarter smaller, 1.2 is a fifth bigger. Lower
-	 * them when a long question spills past its planet. `label` resizes the tag and question together.
+	 * its "Question" tag: 1 is the Figma size, 0.75 is a quarter smaller, 1.2 is a fifth bigger. Every
+	 * planet passes through the small top slot, so lower the setting if its text spills past it there.
 	 */
 	const planets = [
 		{
 			name: 'gold',
 			image: goldPlanet,
-			rim: 1.047,
-			question: {
-				x: 952.5,
-				y: 184.5,
-				d: 243,
-				label: 1,
-				title: 0.75,
-				phoneX: 67,
-				phoneY: 70,
-				phoneD: 124,
-				phoneTitle: 0.85
-			},
+			art: { w: 104.7, dx: 0, dy: 0 },
+			title: 0.75,
+			phoneTitle: 0.85,
 			answer: { y: 703.5, d: 331 }
 		},
 		{
 			name: 'orange',
 			image: orangePlanet,
-			rim: 1.022,
-			question: {
-				x: 1174,
-				y: 422,
-				d: 308,
-				label: 1,
-				title: 0.75,
-				phoneX: 201,
-				phoneY: 98,
-				phoneD: 124,
-				phoneTitle: 0.8
-			},
+			art: { w: 102.2, dx: 0, dy: 0 },
+			title: 0.62,
+			phoneTitle: 0.8,
 			answer: { y: 707, d: 358 }
 		},
 		{
 			name: 'blue',
 			image: bluePlanet,
-			rim: 1.042,
-			question: {
-				x: 1179,
-				y: 803,
-				d: 362,
-				label: 1.321,
-				title: 1,
-				phoneX: 335,
-				phoneY: 70,
-				phoneD: 124,
-				phoneTitle: 1
-			},
+			art: { w: 104.2, dx: 0, dy: 0 },
+			title: 1,
+			phoneTitle: 1,
 			answer: { y: 697.5, d: 379 }
+		},
+		{
+			name: 'lightBlue',
+			image: lightBluePlanet,
+			art: { w: 102.23, dx: 0.565, dy: 0.145 },
+			title: 0.7,
+			phoneTitle: 0.8,
+			answer: { y: 698, d: 362 }
+		},
+		{
+			name: 'purple',
+			image: purplePlanet,
+			art: { w: 104.2, dx: 0.64, dy: 0.165 },
+			title: 0.7,
+			phoneTitle: 0.8,
+			answer: { y: 698, d: 362 }
 		}
 	] as const;
+
+	/*
+	 * The three slots the question planets pass through, in Figma units. Desktop slots come from
+	 * frames 39–41 (1512 × 982): `x`/`y` are centres, `d` is the planet's diameter and `label` sizes
+	 * its tag and question. Phone slots use a 402-wide frame, where every planet is 124 units wide.
+	 *
+	 * The planets ride the circle through the slots: top to bottom on desktop, left to right on
+	 * phones. Each fades in on its way to the first slot, fades out past the last one, then comes
+	 * round again, so all five questions take turns on screen.
+	 */
+	const slots = {
+		desktop: [
+			{ x: 952.5, y: 184.5, d: 243, label: 1 },
+			{ x: 1174, y: 422, d: 308, label: 1 },
+			{ x: 1179, y: 803, d: 362, label: 1.321 }
+		],
+		phone: [
+			{ x: 67, y: 70 },
+			{ x: 201, y: 98 },
+			{ x: 335, y: 70 }
+		]
+	};
+
+	// Seconds a planet takes to glide from one slot to the next. Raise it to slow the planets down.
+	const secondsPerSlot = 10;
+
+	type Point = { x: number; y: number };
+	const degrees = (radians: number) => (radians * 180) / Math.PI;
+
+	// The circle through the three slots, and the angles along it where a planet stops being drawn
+	// (before the first slot), sits in each slot, and has faded out (past the last one).
+	function trackThrough([a, b, c]: Point[]) {
+		const square = (p: Point) => p.x ** 2 + p.y ** 2;
+		const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+		const x = (square(a) * (b.y - c.y) + square(b) * (c.y - a.y) + square(c) * (a.y - b.y)) / d;
+		const y = (square(a) * (c.x - b.x) + square(b) * (a.x - c.x) + square(c) * (b.x - a.x)) / d;
+		const [first, middle, last] = [a, b, c].map((p) => degrees(Math.atan2(p.y - y, p.x - x)));
+		const angles = [first - 0.8 * (middle - first), first, middle, last, last + (last - middle)];
+		return { x, y, r: Math.hypot(a.x - x, a.y - y), angles };
+	}
+
+	const tracks = { desktop: trackThrough(slots.desktop), phone: trackThrough(slots.phone) };
+	const sizes = slots.desktop.map(({ d }) => d);
+	const labels = slots.desktop.map(({ label }) => label);
+	// The same five stops for the desktop size and label: a fading-in planet starts a fifth smaller.
+	const stops = {
+		sizes: [0.8 * sizes[0], ...sizes, sizes[2]],
+		labels: [0.8 * labels[0], ...labels, labels[2]]
+	};
+	const largest = { d: Math.max(...sizes), label: Math.max(...labels) };
+
+	/*
+	 * Reads a value at `s` slots along the path, from five stops at s = -1, 0, 1, 2 and 3. It draws a
+	 * smooth curve through the stops that never overshoots them, so a planet glides through each slot
+	 * without speeding up or slowing down all at once.
+	 */
+	function along(values: number[], s: number) {
+		const last = values.length - 1;
+		const t = Math.min(Math.max(s + 1, 0), last);
+		const i = Math.min(Math.floor(t), last - 1);
+		const slope = (k: number) => {
+			const before = values[k] - values[Math.max(k - 1, 0)];
+			const after = values[Math.min(k + 1, last)] - values[k];
+			if (k === 0) return after;
+			if (k === last) return before;
+			if (before * after <= 0) return 0;
+			const mean = (before + after) / 2;
+			return Math.sign(mean) * Math.min(Math.abs(mean), 3 * Math.abs(before), 3 * Math.abs(after));
+		};
+		const u = t - i;
+		const [p0, p1, m0, m1] = [values[i], values[i + 1], slope(i), slope(i + 1)];
+		return (
+			(2 * u ** 3 - 3 * u ** 2 + 1) * p0 +
+			(u ** 3 - 2 * u ** 2 + u) * m0 +
+			(3 * u ** 2 - 2 * u ** 3) * p1 +
+			(u ** 3 - u ** 2) * m1
+		);
+	}
+
+	function pointOn(track: ReturnType<typeof trackThrough>, s: number): Point {
+		const angle = (along(track.angles, s) * Math.PI) / 180;
+		return { x: track.x + track.r * Math.cos(angle), y: track.y + track.r * Math.sin(angle) };
+	}
+
+	const smoothstep = (t: number) => {
+		const clamped = Math.min(Math.max(t, 0), 1);
+		return clamped * clamped * (3 - 2 * clamped);
+	};
+
+	// 0 before the first slot, 1 from the first slot to the last, then back to 0 one slot later.
+	const fadeAt = (s: number) => (s < 0 ? smoothstep(s + 1) : smoothstep(3 - s));
+
+	// How many slots along the path a planet is, from -1 (about to fade in) up to 4 (faded out).
+	const slotOf = (index: number, offset: number) => {
+		const count = planets.length;
+		return ((((index + offset + 1) % count) + count) % count) - 1;
+	};
+
+	// The CSS custom properties that draw a planet `s` slots along the path.
+	function place(s: number) {
+		const desktop = pointOn(tracks.desktop, s);
+		const phone = pointOn(tracks.phone, s);
+		const size = along(stops.sizes, s) / largest.d;
+		return {
+			'--desk-x': desktop.x.toFixed(2),
+			'--desk-y': desktop.y.toFixed(2),
+			'--desk-size': size.toFixed(4),
+			// Figma's tag and question grow less than the planet between the slots.
+			'--label-fit': (along(stops.labels, s) / largest.label / size).toFixed(4),
+			'--phone-x': phone.x.toFixed(2),
+			'--phone-y': phone.y.toFixed(2),
+			'--fade': fadeAt(s).toFixed(3)
+		};
+	}
+
+	// Where each planet starts, which is also where it stays without JavaScript.
+	const startingSpots = planets.map((_, index) => place(slotOf(index, 0)));
 
 	/*
 	 * The three swirl arms from Figma frame 1423:4979, in the coordinates of its first stage, where the
@@ -102,19 +212,109 @@
 		'matrix(0.305 -0.952 0.952 0.305 -58.81 5.987)'
 	];
 
+	// The dashed orbits, in Figma units: the desktop group starts 300 units above the system. Each
+	// turns once every `period` seconds, starting from Figma's `ringAngle`.
+	const ringAngle = 6.15;
+	const rings = {
+		desktop: [
+			{ name: 'inner', cx: 509.1, cy: 698.1, r: 208.06, period: 90 },
+			{ name: 'middle', cx: 509.2, cy: 698.4, r: 383.5, period: 150 },
+			{ name: 'outer', cx: 540.7, cy: 633.7, r: 897.67, period: 240 }
+		],
+		phone: [
+			{ name: 'inner', cx: 201, cy: 365, r: 137, period: 90 },
+			{ name: 'middle', cx: 201, cy: 365, r: 190, period: 150 }
+		]
+	};
+
+	/*
+	 * The moon rides the middle ring and follows the chosen question, so it stays between that planet
+	 * and the answer. Figma sets it a few degrees off the line between them in each slot (these
+	 * angles match the CSS below); it keeps those nudges as the planet moves.
+	 */
+	const moonAngles = { desktop: [-51.7, -24.9, 18.34], phone: [-114.4, -90, -65.6] };
+	const moonEase = cubicBezier(0.55, 0, 0.3, 1);
+
+	function moonAngleFor(layout: 'desktop' | 'phone', s: number) {
+		const ring = rings[layout][1];
+		const toward = (p: Point) => degrees(Math.atan2(p.y - ring.cy, p.x - ring.cx));
+		const nudge = (slot: number) => moonAngles[layout][slot] - toward(slots[layout][slot]);
+		const slot = Math.min(Math.max(s, 0), 2);
+		const i = Math.min(Math.floor(slot), 1);
+		return toward(pointOn(tracks[layout], s)) + nudge(i) + (nudge(i + 1) - nudge(i)) * (slot - i);
+	}
+
 	let active = $state<PlanetName>('blue');
 	// Hold the first grow until the planet scrolls into view; without JavaScript it plays on load.
 	let waiting = $state(false);
+	// Set once JavaScript steers the moon, which turns off its CSS transition.
+	let driven = $state(false);
 	let section: HTMLElement;
 	let system: HTMLElement;
 
+	// How many slots the planets have travelled, how fast they move (0 to 1), and the cross-fade used
+	// instead of gliding when someone asks for less motion.
+	const travel = { offset: 0 };
+	const pace = { speed: 0 };
+	const stepFade = { value: 1 };
+	let started = false;
+	let hovering = false;
+	let keyboardFocus = false;
+	let lessMotion: MediaQueryList | undefined;
+	let moonAngle = moonAngles.desktop[2];
+	let moonBlend = { from: 0, start: -Infinity };
+
+	function choose(name: PlanetName) {
+		if (name === active) return;
+		// Glide the moon from where it is now towards the newly chosen planet, which may be moving.
+		moonBlend = { from: moonAngle, start: performance.now() };
+		active = name;
+	}
+
+	// The planets hold still while a pointer is over one or the keyboard is on one, so they are easy
+	// to read and click. They ease to a stop and back up to speed.
+	function updatePace() {
+		const moving = started && !hovering && !keyboardFocus;
+		gsap.to(pace, { speed: moving ? 1 : 0, duration: 0.6, ease: 'sine.inOut', overwrite: true });
+	}
+
+	function crossFadeTo(offset: number) {
+		gsap
+			.timeline()
+			.to(stepFade, { value: 0, duration: 0.3, ease: 'sine.in', overwrite: true })
+			.call(() => {
+				travel.offset = offset % planets.length;
+			})
+			.to(stepFade, { value: 1, duration: 0.3, ease: 'sine.out' });
+	}
+
+	// Tabbing to a planet that has faded out moves the planets until it is back in a slot.
+	function bringIntoView(index: number) {
+		const s = slotOf(index, travel.offset);
+		const shift = s < 0 ? -s : s > 3 ? 5 - s : s > 2 ? 2 - s : 0;
+		if (!shift) return;
+		if (lessMotion?.matches) return crossFadeTo(travel.offset + shift);
+		gsap.to(travel, {
+			offset: travel.offset + shift,
+			duration: 0.6 + 0.3 * Math.abs(shift),
+			ease: 'power2.inOut',
+			overwrite: true
+		});
+	}
+
 	onMount(() => {
+		let startTimer: ReturnType<typeof setTimeout> | undefined;
 		waiting = true;
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				if (!entry.isIntersecting) return;
 				waiting = false;
 				observer.disconnect();
+				// Let the open planet finish growing before the question planets set off.
+				startTimer = setTimeout(() => {
+					started = true;
+					updatePace();
+				}, 2000);
 			},
 			{ threshold: 0.35 }
 		);
@@ -125,12 +325,12 @@
 			{ motion: '(prefers-reduced-motion: no-preference)', compact: '(width < 60rem)' },
 			({ conditions }) => {
 				if (!conditions?.motion) return;
-				const travel = conditions.compact ? 16 : 40;
+				const drift = conditions.compact ? 16 : 40;
 				gsap.fromTo(
 					section.querySelector('.section-art'),
-					{ y: -travel },
+					{ y: -drift },
 					{
-						y: travel,
+						y: drift,
 						ease: 'none',
 						scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true }
 					}
@@ -170,9 +370,78 @@
 			}
 		);
 
+		// The question planets' journey, drawn every frame while the section is on screen.
+		lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		const wide = matchMedia('(width >= 60rem)');
+		const questions = [...system.querySelectorAll<HTMLElement>('.question')];
+		const activeSlot = () =>
+			slotOf(
+				planets.findIndex(({ name }) => name === active),
+				travel.offset
+			);
+		let moonFade = fadeAt(activeSlot());
+		let stepClock = 0;
+		let onScreen = false;
+
+		const write = (element: HTMLElement, name: string, value: string) => {
+			if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+		};
+
+		const draw = (seconds: number) => {
+			questions.forEach((question, index) => {
+				const s = slotOf(index, travel.offset);
+				for (const [name, value] of Object.entries(place(s))) write(question, name, value);
+				// A nearly faded planet lets clicks through, but the keyboard can still reach it.
+				question.style.pointerEvents = fadeAt(s) < 0.25 ? 'none' : '';
+			});
+
+			const s = activeSlot();
+			let angle = moonAngleFor(wide.matches ? 'desktop' : 'phone', s);
+			// With less motion the moon jumps straight to the chosen planet, as before.
+			const blend = lessMotion?.matches ? 1 : (performance.now() - moonBlend.start) / 1100;
+			if (blend < 1) angle = moonBlend.from + (angle - moonBlend.from) * moonEase(blend);
+			moonAngle = angle;
+			// The moon fades with its planet, and eases in when a faded planet is chosen.
+			moonFade += (fadeAt(s) - moonFade) * (1 - Math.exp(-seconds / 0.2));
+			write(system, '--moon-angle', `${angle.toFixed(2)}deg`);
+			write(system, '--moon-fade', moonFade.toFixed(3));
+			write(system, '--step-fade', stepFade.value.toFixed(3));
+		};
+
+		const tick = (_time: number, deltaTime: number) => {
+			if (!onScreen) return;
+			const seconds = Math.min(deltaTime, 100) / 1000;
+			if (lessMotion?.matches) {
+				// No gliding: hold each set of questions, then cross-fade to the next.
+				if (started && !hovering && !keyboardFocus) stepClock += seconds;
+				if (stepClock >= secondsPerSlot) {
+					stepClock = 0;
+					crossFadeTo(Math.round(travel.offset) + 1);
+				}
+			} else if (!gsap.isTweening(travel)) {
+				travel.offset = (travel.offset + (pace.speed * seconds) / secondsPerSlot) % planets.length;
+			}
+			draw(seconds);
+		};
+
+		const visibility = ScrollTrigger.create({
+			trigger: section,
+			start: 'top bottom',
+			end: 'bottom top',
+			onToggle: ({ isActive }) => (onScreen = isActive)
+		});
+		onScreen = visibility.isActive;
+		driven = true;
+		draw(0);
+		gsap.ticker.add(tick);
+
 		return () => {
 			observer.disconnect();
+			clearTimeout(startTimer);
 			motion.revert();
+			gsap.ticker.remove(tick);
+			visibility.kill();
+			gsap.killTweensOf([travel, pace, stepFade]);
 		};
 	});
 
@@ -190,21 +459,6 @@
 			resize.disconnect();
 			box.removeEventListener('scroll', update);
 		};
-	};
-
-	// The dashed orbits, in Figma units: the desktop group starts 300 units above the system. Each
-	// turns once every `period` seconds, starting from Figma's `ringAngle`.
-	const ringAngle = 6.15;
-	const rings = {
-		desktop: [
-			{ name: 'inner', cx: 509.1, cy: 698.1, r: 208.06, period: 90 },
-			{ name: 'middle', cx: 509.2, cy: 698.4, r: 383.5, period: 150 },
-			{ name: 'outer', cx: 540.7, cy: 633.7, r: 897.67, period: 240 }
-		],
-		phone: [
-			{ name: 'inner', cx: 201, cy: 365, r: 137, period: 90 },
-			{ name: 'middle', cx: 201, cy: 365, r: 190, period: 150 }
-		]
 	};
 </script>
 
@@ -246,7 +500,15 @@
 		<p>Still confused? Take a gander at the all-knowing planet.</p>
 	</header>
 
-	<div class="system" class:waiting data-active={active} bind:this={system}>
+	<div
+		class="system"
+		class:waiting
+		class:driven
+		data-active={active}
+		style:--question-d={largest.d}
+		style:--label-scale={largest.label}
+		bind:this={system}
+	>
 		{#each Object.entries(rings) as [layout, layoutRings] (layout)}
 			<div class="rings {layout}-rings" aria-hidden="true">
 				{#each layoutRings as { name, cx, cy, r, period } (name)}
@@ -284,7 +546,9 @@
 				data-planet={planet.name}
 				style:--answer-y={planet.answer.y}
 				style:--answer-d={planet.answer.d}
-				style:--rim={planet.rim}
+				style:--art-w="{planet.art.w}%"
+				style:--art-dx="{planet.art.dx}%"
+				style:--art-dy="{planet.art.dy}%"
 				aria-hidden="true"
 			>
 				<svg class="arms" viewBox="-111.5 -111.5 223 223">
@@ -300,6 +564,7 @@
 			<div class="moon">
 				<img class="moon-blue" src={blueMoon} alt="" />
 				<img class="moon-orange" src={orangeMoon} alt="" />
+				<img class="moon-purple" src={purpleMoon} alt="" />
 				<span class="moon-gold" style:--moon-shape={`url(${orangeMoon})`}></span>
 			</div>
 		</div>
@@ -331,8 +596,8 @@
 			</div>
 		{/each}
 
-		{#each planets as planet (planet.name)}
-			{@const { question } = planet}
+		{#each planets as planet, index (planet.name)}
+			{@const spot = startingSpots[index]}
 			<button
 				class="question"
 				type="button"
@@ -340,17 +605,38 @@
 				id={`faq-question-${planet.name}`}
 				aria-expanded={active === planet.name}
 				aria-controls={`faq-answer-${planet.name}`}
-				style:--question-x={question.x}
-				style:--question-y={question.y}
-				style:--question-d={question.d}
-				style:--phone-x={question.phoneX}
-				style:--phone-y={question.phoneY}
-				style:--phone-d={question.phoneD}
-				style:--label-scale={question.label}
-				style:--title-scale={question.title}
-				style:--phone-title-scale={question.phoneTitle}
-				style:--rim={planet.rim}
-				onclick={() => (active = planet.name)}
+				style:--desk-x={spot['--desk-x']}
+				style:--desk-y={spot['--desk-y']}
+				style:--desk-size={spot['--desk-size']}
+				style:--label-fit={spot['--label-fit']}
+				style:--phone-x={spot['--phone-x']}
+				style:--phone-y={spot['--phone-y']}
+				style:--fade={spot['--fade']}
+				style:--title-scale={planet.title}
+				style:--phone-title-scale={planet.phoneTitle}
+				style:--art-w="{planet.art.w}%"
+				style:--art-dx="{planet.art.dx}%"
+				style:--art-dy="{planet.art.dy}%"
+				onclick={() => choose(planet.name)}
+				onpointerenter={(event) => {
+					if (event.pointerType === 'touch') return;
+					hovering = true;
+					updatePace();
+				}}
+				onpointerleave={() => {
+					hovering = false;
+					updatePace();
+				}}
+				onfocus={(event) => {
+					if (!event.currentTarget.matches(':focus-visible')) return;
+					keyboardFocus = true;
+					updatePace();
+					bringIntoView(index);
+				}}
+				onblur={() => {
+					keyboardFocus = false;
+					updatePace();
+				}}
 			>
 				<img class="question-art" src={planet.image} alt="" />
 				<span class="question-label">
@@ -509,6 +795,7 @@
 		--copy-width: 160;
 		--copy-height: 140;
 		--copy-size: max(0.8125rem, calc(14 * var(--u)));
+		--phone-d: 124;
 		position: relative;
 		width: calc(402 * var(--u));
 		height: calc(575 * var(--u));
@@ -598,10 +885,12 @@
 		transition: none;
 	}
 
-	.answer-art {
+	/* The artwork includes the planet's grainy rim, so it is a little wider than the circle. */
+	.answer-art,
+	.question-art {
 		position: absolute;
-		inset: 50% auto auto 50%;
-		width: calc(var(--rim) * 100%);
+		inset: calc(50% + var(--art-dy)) auto auto calc(50% + var(--art-dx));
+		width: var(--art-w);
 		max-width: none;
 		translate: -50% -50%;
 	}
@@ -626,6 +915,14 @@
 
 	.answer-planet[data-planet='blue'] .arms {
 		fill: var(--color-indigo);
+	}
+
+	.answer-planet[data-planet='lightBlue'] .arms {
+		fill: #cee5ff;
+	}
+
+	.answer-planet[data-planet='purple'] .arms {
+		fill: #c200e9;
 	}
 
 	/*
@@ -774,14 +1071,22 @@
 		padding-inline-start: 1.5em;
 	}
 
-	/* The moon travels along the ring to sit between the answer and the chosen question. */
+	/*
+	 * The moon travels along the ring to sit between the answer and the chosen question. Once
+	 * JavaScript runs, it moves the moon with that planet and fades it when the planet fades.
+	 */
 
 	.moon-orbit {
 		position: absolute;
 		top: calc(var(--ring-y) * var(--u));
 		left: calc(var(--ring-x) * var(--u));
+		opacity: calc(var(--moon-fade, 1) * var(--step-fade, 1));
 		rotate: var(--moon-angle);
 		transition: --moon-angle 1.1s cubic-bezier(0.55, 0, 0.3, 1);
+	}
+
+	.driven .moon-orbit {
+		transition: none;
 	}
 
 	.system[data-active='gold'] {
@@ -797,6 +1102,14 @@
 	.system[data-active='blue'] {
 		--moon-angle: -65.6deg;
 		--moon-size: 25;
+	}
+
+	.system[data-active='lightBlue'] {
+		--moon-size: 25;
+	}
+
+	.system[data-active='purple'] {
+		--moon-size: 23;
 	}
 
 	.moon {
@@ -824,19 +1137,27 @@
 		mask: var(--moon-shape) center / 100% 100% no-repeat;
 	}
 
+	/* The light blue planet shares the blue planet's moon. */
 	[data-active='gold'] .moon-gold,
 	[data-active='orange'] .moon-orange,
-	[data-active='blue'] .moon-blue {
+	[data-active='blue'] .moon-blue,
+	[data-active='lightBlue'] .moon-blue,
+	[data-active='purple'] .moon-purple {
 		opacity: 1;
 	}
 
 	/* The question planets */
 
+	/*
+	 * JavaScript moves each planet along its path by updating --phone-x/--phone-y (phones),
+	 * --desk-x/--desk-y/--desk-size (desktop) and --fade. The values in the markup are where the
+	 * planets start.
+	 */
 	.question {
 		--d: calc(var(--phone-d) * var(--u));
 		position: absolute;
-		top: calc(var(--phone-y) * var(--u));
-		left: calc(var(--phone-x) * var(--u));
+		top: 0;
+		left: 0;
 		display: grid;
 		place-items: center;
 		width: var(--d);
@@ -848,16 +1169,12 @@
 		color: var(--color-indigo);
 		font-family: var(--font-heading);
 		font-weight: 700;
-		translate: -50% -50%;
+		opacity: calc(var(--fade) * var(--step-fade, 1));
+		translate: calc(var(--phone-x) * var(--u) - 50%) calc(var(--phone-y) * var(--u) - 50%);
 		cursor: pointer;
 	}
 
 	.question-art {
-		position: absolute;
-		inset: 50% auto auto 50%;
-		width: calc(var(--rim) * 100%);
-		max-width: none;
-		translate: -50% -50%;
 		transition: scale 300ms cubic-bezier(0.3, 0, 0.2, 1.4);
 	}
 
@@ -1068,14 +1385,24 @@
 			--moon-size: 49.7;
 		}
 
+		.system[data-active='lightBlue'] {
+			--moon-size: 49.7;
+		}
+
+		.system[data-active='purple'] {
+			--moon-size: 47.24;
+		}
+
+		/* Each planet is laid out at the bottom slot's size, then scaled to its place on the path. */
 		.question {
 			--d: calc(var(--question-d) * var(--u));
-			top: calc(var(--question-y) * var(--u));
-			left: calc(var(--question-x) * var(--u));
+			translate: calc(var(--desk-x) * var(--u) - 50%) calc(var(--desk-y) * var(--u) - 50%);
+			scale: var(--desk-size);
 		}
 
 		.question-label {
 			gap: calc(16 * var(--label-scale) * var(--u));
+			scale: var(--label-fit);
 		}
 
 		.question-pill {
