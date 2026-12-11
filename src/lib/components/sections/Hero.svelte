@@ -104,7 +104,7 @@
 	<div class="copy">
 		<p class="line">Chase for the stars at</p>
 		<h1><img class="wordmark" src={wordmark} alt="JourneyHacks" /></h1>
-		<p class="line">Applications open Dec 9th, 2026</p>
+		<p class="line">Applications open Dec 11th, 2026</p>
 	</div>
 </section>
 
