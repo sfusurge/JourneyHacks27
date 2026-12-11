@@ -1086,7 +1086,7 @@
 		}
 
 		.question-title {
-			max-width: calc(200 * var(--label-scale) * var(--u));
+			max-width: calc(230 * var(--label-scale) * var(--u));
 			font-size: calc(max(1rem, calc(32 * var(--label-scale) * var(--u))) * var(--title-scale, 1));
 			line-height: 1.22;
 		}

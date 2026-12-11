@@ -1,0 +1,102 @@
+From da3af6ecae1b61ce9460763938d75e62234015b9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 08:00:26 +0000
+Subject: [PATCH] Turn the FAQ planet as it grows and move the About comets to
+ Figma
+
+The answer planet and its swirl arms turn counter-clockwise through the
+grow, landing on each stage's pose in Figma frame 1423:4979: the middle
+stage is turned 54.39 degrees, and the shape makes one full turn in all.
+
+In About, the small comet and the white streak move to their places in
+Figma frame 1233:6. The longer comet flights and timing stay as they are.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cd1Yrf1XZTUSosoDZj7qrm
+---
+ .../components/sections/AboutSection.svelte   |  6 +--
+ src/lib/components/sections/PlanetFaq.svelte  | 40 +++++++++++++++++--
+ 2 files changed, 40 insertions(+), 6 deletions(-)
+
+diff --git a/src/lib/components/sections/AboutSection.svelte b/src/lib/components/sections/AboutSection.svelte
+index c79f370..ef11280 100644
+--- a/src/lib/components/sections/AboutSection.svelte
++++ b/src/lib/components/sections/AboutSection.svelte
+@@ -187,7 +187,7 @@
+ 			id: '462:491-11',
+ 			src: cometStreak,
+ 			x: 0,
+-			y: 429.94,
++			y: 453.94,
+ 			size: 469,
+ 			width: 469,
+ 			height: 597,
+@@ -208,8 +208,8 @@
+ 		{
+ 			id: '462:501-13',
+ 			src: smallComet,
+-			x: 131.02,
+-			y: 292,
++			x: 159,
++			y: 259,
+ 			size: 561,
+ 			width: 561,
+ 			height: 351,
+diff --git a/src/lib/components/sections/PlanetFaq.svelte b/src/lib/components/sections/PlanetFaq.svelte
+index 1b84224..f2e3b68 100644
+--- a/src/lib/components/sections/PlanetFaq.svelte
++++ b/src/lib/components/sections/PlanetFaq.svelte
+@@ -533,13 +533,47 @@
+ 		fill: var(--color-indigo);
+ 	}
+ 
+-	/* Figma frame 1423:4979: a small planet with three arms grows until the arms tuck behind it. */
++	/*
++	 * Figma frame 1423:4979: a small planet with three arms grows until the arms tuck behind it, and
++	 * the whole shape turns counter-clockwise as it grows. The frame's middle stage is turned 54.39°
++	 * from the first; the arms repeat every 120°, so each stage below lands on the frame's pose while
++	 * the shape makes a full turn. `planet-spin` uses the same stage timings as `planet-grow`.
++	 */
+ 	.active .answer-art {
+-		animation: planet-grow 1.15s both;
++		animation:
++			planet-grow 1.15s both,
++			planet-spin 1.15s both;
+ 	}
+ 
+ 	.active .arms {
+-		animation: arms-grow 1.15s both;
++		animation:
++			arms-grow 1.15s both,
++			planet-spin 1.15s both;
++	}
++
++	@keyframes planet-spin {
++		0% {
++			rotate: 120deg;
++			animation-timing-function: linear;
++		}
++
++		/* Stage 1 */
++		15% {
++			rotate: 0deg;
++			animation-timing-function: linear;
++		}
++
++		/* Stage 2: 54.39° counter-clockwise, plus one arm's turn */
++		50% {
++			rotate: -174.39deg;
++			animation-timing-function: cubic-bezier(0.3, 0.6, 0.4, 1);
++		}
++
++		/* Stage 3: a full turn from stage 1 */
++		85%,
++		100% {
++			rotate: -360deg;
++		}
+ 	}
+ 
+ 	@keyframes planet-grow {
+-- 
+2.43.0
+
