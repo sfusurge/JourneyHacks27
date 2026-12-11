@@ -30,27 +30,61 @@
 	 * Positions are Figma frame units. Desktop values come from frames 39–41 (1512 × 982): `x`/`y` are
 	 * centres and `d` is the ellipse diameter. The planet artwork includes its grainy rim, so it is
 	 * drawn `rim` times wider than the ellipse. Phone values use a 402-wide frame.
+	 *
+	 * `title` (desktop) and `phoneTitle` (phones) resize one planet's question text without touching
+	 * its "Question" tag: 1 is the Figma size, 0.75 is a quarter smaller, 1.2 is a fifth bigger. Lower
+	 * them when a long question spills past its planet. `label` resizes the tag and question together.
 	 */
 	const planets = [
 		{
 			name: 'gold',
 			image: goldPlanet,
 			rim: 1.047,
-			question: { x: 952.5, y: 184.5, d: 243, label: 1, phoneX: 67, phoneY: 70, phoneD: 124 },
+			question: {
+				x: 952.5,
+				y: 184.5,
+				d: 243,
+				label: 1,
+				title: 0.75,
+				phoneX: 67,
+				phoneY: 70,
+				phoneD: 124,
+				phoneTitle: 0.85
+			},
 			answer: { y: 703.5, d: 331 }
 		},
 		{
 			name: 'orange',
 			image: orangePlanet,
 			rim: 1.022,
-			question: { x: 1174, y: 422, d: 308, label: 1, phoneX: 201, phoneY: 98, phoneD: 124 },
+			question: {
+				x: 1174,
+				y: 422,
+				d: 308,
+				label: 1,
+				title: 0.75,
+				phoneX: 201,
+				phoneY: 98,
+				phoneD: 124,
+				phoneTitle: 0.8
+			},
 			answer: { y: 707, d: 358 }
 		},
 		{
 			name: 'blue',
 			image: bluePlanet,
 			rim: 1.042,
-			question: { x: 1179, y: 803, d: 362, label: 1.321, phoneX: 335, phoneY: 70, phoneD: 124 },
+			question: {
+				x: 1179,
+				y: 803,
+				d: 362,
+				label: 1.321,
+				title: 1,
+				phoneX: 335,
+				phoneY: 70,
+				phoneD: 124,
+				phoneTitle: 1
+			},
 			answer: { y: 697.5, d: 379 }
 		}
 	] as const;
@@ -313,6 +347,8 @@
 				style:--phone-y={question.phoneY}
 				style:--phone-d={question.phoneD}
 				style:--label-scale={question.label}
+				style:--title-scale={question.title}
+				style:--phone-title-scale={question.phoneTitle}
 				style:--rim={planet.rim}
 				onclick={() => (active = planet.name)}
 			>
@@ -860,7 +896,8 @@
 
 	.question-title {
 		max-width: calc(var(--phone-d) * 0.78 * var(--u));
-		font-size: max(0.8125rem, calc(14 * var(--u)));
+		/* The planet's phoneTitle scales the 13px floor too, so a smaller setting shows on every phone. */
+		font-size: calc(max(0.8125rem, calc(14 * var(--u))) * var(--phone-title-scale, 1));
 		letter-spacing: -0.05em;
 		line-height: 1.15;
 		text-align: center;
@@ -1050,7 +1087,7 @@
 
 		.question-title {
 			max-width: calc(200 * var(--label-scale) * var(--u));
-			font-size: max(1rem, calc(32 * var(--label-scale) * var(--u)));
+			font-size: calc(max(1rem, calc(32 * var(--label-scale) * var(--u))) * var(--title-scale, 1));
 			line-height: 1.22;
 		}
 	}
