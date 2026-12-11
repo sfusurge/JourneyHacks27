@@ -20,7 +20,7 @@ export const figmaEventDraft = {
 		mentor: '2026-12-21'
 	},
 	description:
-		'JourneyHacks is a 12-hour hackathon where new learners and project creators come together to learn, connect, and kick-start strong project ideas.',
+		'JourneyHacks is a 12-hour hackathon where new hackers and project creators come together to learn, connect, and kick-start strong project ideas. It’s designed to help participants build the foundation of a project within 12 hours, not just as a one-time event, but as a launch point to continue developing meaningful projects beyond the hackathon.',
 	schedule: [
 		{ id: 'check-in', time: '08:30', title: 'Check in' },
 		{ id: 'opening', time: '09:00', title: 'Opening ceremony' },

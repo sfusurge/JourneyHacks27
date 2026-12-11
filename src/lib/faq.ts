@@ -2,14 +2,14 @@
 // Figma frame 39 shows the packing list in the blue planet, which is the one open by default.
 export const faqItems = {
 	gold: {
-		question: 'Do I need experience?',
+		question: 'I don’t code, can I still participate?',
 		answer:
-			'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.'
+			'Great projects are more than just coding. We welcome all kinds of programmers, entrepreneurs, designers and everyone. If you run into any problems or questions, mentors are always there to help. There will also be workshops for beginners on how to start their first project!'
 	},
 	orange: {
-		question: 'Can I come without a team?',
+		question: 'How much experience do I need to participate at JourneyHacks',
 		answer:
-			'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum.'
+			'JourneyHacks is beginner-friendly and for the curious. It’s the perfect place to start your first tech project. We’ll have mentors and workshops to guide you, so come eager to learn, and you’ll leave with new skills, knowledge, and the confidence to keep building.'
 	},
 	blue: {
 		question: 'What should I bring?',
@@ -21,6 +21,6 @@ export const faqItems = {
 			'A notebook for jotting down ideas'
 		],
 		answer:
-			'Unlike StormHack, we will not be providing hardware, so please bring those materials if you wish to work on a hardware project.'
+			'Unlike StormHacks, we will not be providing hardware, so please bring those materials if you wish to work on a hardware project.'
 	}
 };

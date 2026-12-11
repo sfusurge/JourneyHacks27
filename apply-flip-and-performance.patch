@@ -1,0 +1,588 @@
+From fbb03b60f7b51ac05e3989e152ed7ce241d81b5c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 19:45:09 +0000
+Subject: [PATCH 1/2] Cut the per-frame work behind the page's animations
+
+Profiling a production build in a headless browser showed every section
+recalculating styles 60 times a second while idle, and the Apply and
+footer views spending almost all of each frame on the WebGL chevrons.
+
+- Float sprites with a CSS animation instead of a GSAP tween, so the
+  compositor moves them without main-thread work each frame.
+- Draw the idle chevron tilt at 30 frames a second, cap the canvas at
+  1.5 device pixels per CSS pixel, measure it only when it resizes, and
+  stop the render loop while the chevrons are off screen.
+- Keep the static chevron image where WebGL only runs in software.
+- Turn each FAQ orbit as its own layer, 15 steps a second, instead of
+  repainting the whole rings drawing every frame.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cd1Yrf1XZTUSosoDZj7qrm
+---
+ src/app.css                                   | 11 +++
+ src/lib/brackets3d.ts                         | 56 +++++++++--
+ .../components/sections/Applications.svelte   | 52 +++++++---
+ src/lib/components/sections/PlanetFaq.svelte  | 99 +++++++++++++------
+ src/lib/gsap.ts                               | 38 ++++---
+ 5 files changed, 187 insertions(+), 69 deletions(-)
+
+diff --git a/src/app.css b/src/app.css
+index 565849c..1d4f7f6 100644
+--- a/src/app.css
++++ b/src/app.css
+@@ -24,3 +24,14 @@ a {
+ 	outline: 2px solid var(--color-gold);
+ 	outline-offset: 4px;
+ }
++
++/* Used by floatSprites in gsap.ts. */
++@keyframes float-sprite {
++	from {
++		translate: 0 calc(-1 * var(--float));
++	}
++
++	to {
++		translate: 0 var(--float);
++	}
++}
+diff --git a/src/lib/brackets3d.ts b/src/lib/brackets3d.ts
+index 1a8700b..8779ef0 100644
+--- a/src/lib/brackets3d.ts
++++ b/src/lib/brackets3d.ts
+@@ -282,18 +282,44 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
+ 	return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
+ }
+ 
++// Renderers that run WebGL on the CPU: Chrome's SwiftShader, Mesa's llvmpipe and softpipe, and
++// Windows' Basic Render Driver.
++const softwareRenderer = /swiftshader|llvmpipe|softpipe|software|basic render/i;
++
++function rendersInSoftware(gl: WebGL2RenderingContext) {
++	// Firefox names the real renderer here. Chrome and Safari only name it through the extension.
++	let renderer = String(gl.getParameter(gl.RENDERER));
++	if (/^webkit webgl$/i.test(renderer)) {
++		const info = gl.getExtension('WEBGL_debug_renderer_info');
++		if (info) renderer = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
++	}
++	return softwareRenderer.test(renderer);
++}
++
+ /**
+  * Draws a chevron into the canvas, which must sit in a box the size of the chevron's container.
+  * The canvas only covers the area the chevron can reach at the poses in `sweep`. Returns undefined
+- * when WebGL 2 is not available, so the static image can stay.
++ * when WebGL 2 is not available or only in software, so the static image can stay.
+  */
+ export function createLiveBracket(
+ 	canvas: HTMLCanvasElement,
+ 	shape: BracketShape,
+-	sweep: { rotateX: Vec2; rotateY: Vec2 }
++	sweep: { rotateX: Vec2; rotateY: Vec2 },
++	/** Called when the canvas changes size, so the chevron can be drawn again at the new size. */
++	onResize?: () => void
+ ) {
+-	const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false });
++	// Without a GPU the browser runs the shader on the CPU, which costs most of every frame; the
++	// static image looks the same at rest, so it stays instead.
++	const gl = canvas.getContext('webgl2', {
++		premultipliedAlpha: true,
++		antialias: false,
++		failIfMajorPerformanceCaveat: true
++	});
+ 	if (!gl) return undefined;
++	if (rendersInSoftware(gl)) {
++		gl.getExtension('WEBGL_lose_context')?.loseContext();
++		return undefined;
++	}
+ 	const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
+ 	const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+ 	const program = gl.createProgram();
+@@ -344,12 +370,27 @@ export function createLiveBracket(
+ 		height: `${(rh / height) * 100}%`
+ 	});
+ 
++	// The shader runs a loop for every pixel, so cap the resolution: past 1.5 device pixels per CSS
++	// pixel the soft gradient looks the same, and a 2x screen draws 44% fewer pixels.
++	let pixelWidth = 0;
++	let pixelHeight = 0;
++	const measure = (cssWidth: number, cssHeight: number) => {
++		const scale = Math.min(window.devicePixelRatio || 1, 1.5);
++		pixelWidth = Math.max(1, Math.round(cssWidth * scale));
++		pixelHeight = Math.max(1, Math.round(cssHeight * scale));
++	};
++	// Measured when the layout changes rather than on every draw, which would force a layout each
++	// frame. The content box ignores the container's rotation, unlike the bounding box.
++	const sizes = new ResizeObserver(([entry]) => {
++		if (!entry) return;
++		measure(entry.contentRect.width, entry.contentRect.height);
++		onResize?.();
++	});
++	sizes.observe(canvas);
++
+ 	return {
+ 		draw(pose: Pose) {
+-			const scale = Math.min(window.devicePixelRatio || 1, 2);
+-			// offsetWidth ignores the container's rotation, unlike the bounding box.
+-			const pixelWidth = Math.max(1, Math.round(canvas.offsetWidth * scale));
+-			const pixelHeight = Math.max(1, Math.round(canvas.offsetHeight * scale));
++			if (!pixelWidth) measure(canvas.offsetWidth, canvas.offsetHeight);
+ 			if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+ 				canvas.width = pixelWidth;
+ 				canvas.height = pixelHeight;
+@@ -360,6 +401,7 @@ export function createLiveBracket(
+ 			gl.drawArrays(gl.TRIANGLES, 0, 3);
+ 		},
+ 		destroy() {
++			sizes.disconnect();
+ 			gl.getExtension('WEBGL_lose_context')?.loseContext();
+ 			canvas.removeAttribute('style');
+ 		}
+diff --git a/src/lib/components/sections/Applications.svelte b/src/lib/components/sections/Applications.svelte
+index 6bed469..2924d7f 100644
+--- a/src/lib/components/sections/Applications.svelte
++++ b/src/lib/components/sections/Applications.svelte
+@@ -219,19 +219,30 @@
+ 					const turnsY = compact
+ 						? [figmaPose.rotateY, figmaPose.rotateY]
+ 						: [chevron.rest.rotateY, chevron.hover.rotateY];
+-					const live = createLiveBracket(canvas, chevron.shape, {
+-						rotateX: [-restingTilt, restingTilt],
+-						rotateY: [Math.min(...turnsY), Math.max(...turnsY)] as const
+-					});
++					const live = createLiveBracket(
++						canvas,
++						chevron.shape,
++						{
++							rotateX: [-restingTilt, restingTilt],
++							rotateY: [Math.min(...turnsY), Math.max(...turnsY)] as const
++						},
++						() => void (track.dirty = true)
++					);
+ 					if (!live) return [];
+ 					element.classList.add('is-live');
+ 					const track = {
+ 						chevron,
+ 						element,
++						canvas,
+ 						live,
+ 						tilt: { x: figmaPose.rotateX },
+ 						travel: { progress: 0 },
+-						dirty: true
++						// Draw on the next frame: for the first frame, a resize or a step of the travel.
++						dirty: true,
++						// Draw when the next tilt frame is due: the slow tilt is drawn less often.
++						tilted: false,
++						drawnAt: -Infinity,
++						onScreen: false
+ 					};
+ 					const tilting = gsap.fromTo(
+ 						track.tilt,
+@@ -242,7 +253,7 @@
+ 							ease: 'sine.inOut',
+ 							yoyo: true,
+ 							repeat: -1,
+-							onUpdate: () => void (track.dirty = true)
++							onUpdate: () => void (track.tilted = true)
+ 						}
+ 					);
+ 					tilting.progress(figmaTiltProgress);
+@@ -255,11 +266,15 @@
+ 				);
+ 
+ 				const lerp = (from: number, to: number, progress: number) => from + (to - from) * progress;
+-				const render = () => {
+-					const unit = stage.clientWidth / 1512;
++				// Every redraw runs the chevron shader for each pixel of its canvas. The idle tilt
++				// turns at most a few degrees a second, so 30 frames a second look as smooth as 60.
++				const tiltFrame = 1 / 30;
++				const render = (time: number) => {
++					let unit: number | undefined;
+ 					for (const track of tracks) {
+-						if (!track.dirty) continue;
+-						track.dirty = false;
++						if (!track.dirty && !(track.tilted && time - track.drawnAt >= tiltFrame)) continue;
++						track.dirty = track.tilted = false;
++						track.drawnAt = time;
+ 						const { chevron, travel } = track;
+ 						const progress = compact ? 0 : travel.progress;
+ 						const rotateY = lerp(chevron.rest.rotateY, chevron.hover.rotateY, progress);
+@@ -277,6 +292,8 @@
+ 								t ** 3 * p3[axis];
+ 							const turn = lerp(chevron.rest.turn, chevron.hover.turn, progress);
+ 							const [localX, localY] = localCentre(chevron, rotateY);
++							// Read only while travelling, so an idle frame never forces a layout.
++							unit ??= stage.clientWidth / 1512;
+ 							track.element.style.transform = `translate(${curve(0) * unit}px, ${below(curve(1)) * unit}px) rotate(${turn}deg) scale(1, -1) translate(${-localX * unit}px, ${-localY * unit}px)`;
+ 						} else {
+ 							track.element.style.removeProperty('transform');
+@@ -284,9 +301,16 @@
+ 						track.live.draw({ rotateX: track.tilt.x, rotateY });
+ 					}
+ 				};
+-				gsap.ticker.add(render);
+-				const markDirty = () => tracks.forEach((track) => (track.dirty = true));
+-				window.addEventListener('resize', markDirty);
++				// Only run the render loop while a chevron's canvas is on screen.
++				const visibility = new IntersectionObserver((entries) => {
++					for (const entry of entries) {
++						const track = tracks.find(({ canvas }) => canvas === entry.target);
++						if (track) track.onScreen = entry.isIntersecting;
++					}
++					if (tracks.some(({ onScreen }) => onScreen)) gsap.ticker.add(render);
++					else gsap.ticker.remove(render);
++				});
++				tracks.forEach(({ canvas }) => visibility.observe(canvas));
+ 
+ 				if (!compact) {
+ 					const mentor = stage.querySelector<HTMLElement>('.application.mentor');
+@@ -350,8 +374,8 @@
+ 
+ 				return () => {
+ 					setActive = undefined;
++					visibility.disconnect();
+ 					gsap.ticker.remove(render);
+-					window.removeEventListener('resize', markDirty);
+ 					tracks.forEach(({ element, live }) => {
+ 						element.classList.remove('is-live');
+ 						element.style.removeProperty('transform');
+diff --git a/src/lib/components/sections/PlanetFaq.svelte b/src/lib/components/sections/PlanetFaq.svelte
+index 0a81dd5..af86e80 100644
+--- a/src/lib/components/sections/PlanetFaq.svelte
++++ b/src/lib/components/sections/PlanetFaq.svelte
+@@ -1,5 +1,5 @@
+ <script lang="ts">
+-	import { floatSprites, gsap } from '#lib/gsap.ts';
++	import { floatSprites, gsap, ScrollTrigger } from '#lib/gsap.ts';
+ 	import { onMount } from 'svelte';
+ 	import type { Attachment } from 'svelte/attachments';
+ 	import upperDesktopConstellation from '#lib/assets/space/constellations/schedule/desktop-faq-constellation.svg';
+@@ -106,6 +106,33 @@
+ 					section.querySelectorAll('.section-art .float'),
+ 					conditions.compact ?? false
+ 				);
++
++				// The orbits turn so slowly that 15 steps a second move a dash about a pixel at a time.
++				// A CSS animation would redraw their large, masked layers every frame, which is slow
++				// where the browser composites in software, as Firefox does on many PCs.
++				const orbits = [...section.querySelectorAll<SVGElement>('.ring')];
++				const start = performance.now();
++				const turn = () => {
++					const seconds = (performance.now() - start) / 1000;
++					for (const orbit of orbits) {
++						const period = Number(orbit.dataset.period);
++						orbit.style.rotate = `${(ringAngle + (360 * seconds) / period) % 360}deg`;
++					}
++				};
++				let timer: ReturnType<typeof setInterval> | undefined;
++				ScrollTrigger.create({
++					trigger: section,
++					start: 'top bottom',
++					end: 'bottom top',
++					onToggle: ({ isActive }) => {
++						clearInterval(timer);
++						if (isActive) timer = setInterval(turn, 1000 / 15);
++					}
++				});
++				return () => {
++					clearInterval(timer);
++					orbits.forEach((orbit) => (orbit.style.rotate = `${ringAngle}deg`));
++				};
+ 			}
+ 		);
+ 
+@@ -130,6 +157,21 @@
+ 			box.removeEventListener('scroll', update);
+ 		};
+ 	};
++
++	// The dashed orbits, in Figma units: the desktop group starts 300 units above the system. Each
++	// turns once every `period` seconds, starting from Figma's `ringAngle`.
++	const ringAngle = 6.15;
++	const rings = {
++		desktop: [
++			{ name: 'inner', cx: 509.1, cy: 698.1, r: 208.06, period: 90 },
++			{ name: 'middle', cx: 509.2, cy: 698.4, r: 383.5, period: 150 },
++			{ name: 'outer', cx: 540.7, cy: 633.7, r: 897.67, period: 240 }
++		],
++		phone: [
++			{ name: 'inner', cx: 201, cy: 365, r: 137, period: 90 },
++			{ name: 'middle', cx: 201, cy: 365, r: 190, period: 150 }
++		]
++	};
+ </script>
+ 
+ <section id="faq" aria-labelledby="faq-heading" bind:this={section}>
+@@ -171,15 +213,22 @@
+ 	</header>
+ 
+ 	<div class="system" class:waiting data-active={active} bind:this={system}>
+-		<svg class="rings desktop-rings" viewBox="0 -300 1512 1600" aria-hidden="true">
+-			<circle class="ring ring-inner" cx="509.1" cy="698.1" r="208.06" />
+-			<circle class="ring ring-middle" cx="509.2" cy="698.4" r="383.5" />
+-			<circle class="ring ring-outer" cx="540.7" cy="633.7" r="897.67" />
+-		</svg>
+-		<svg class="rings phone-rings" viewBox="0 0 402 600" aria-hidden="true">
+-			<circle class="ring ring-inner" cx="201" cy="365" r="137" />
+-			<circle class="ring ring-middle" cx="201" cy="365" r="190" />
+-		</svg>
++		{#each Object.entries(rings) as [layout, layoutRings] (layout)}
++			<div class="rings {layout}-rings" aria-hidden="true">
++				{#each layoutRings as { name, cx, cy, r, period } (name)}
++					<!-- Each ring is its own box, so turning it moves a finished layer instead of
++					     repainting the whole drawing every frame. -->
++					<svg
++						class="ring ring-{name}"
++						viewBox="{-r} {-r} {2 * r} {2 * r}"
++						style="--cx: {cx}; --cy: {cy}; --r: {r}; rotate: {ringAngle}deg"
++						data-period={period}
++					>
++						<circle {r} />
++					</svg>
++				{/each}
++			</div>
++		{/each}
+ 
+ 		<svg class="filters" aria-hidden="true" width="0" height="0">
+ 			<!-- Roughens the swirl arms' edges like Figma's texture effect. -->
+@@ -425,7 +474,6 @@
+ 
+ 	.rings {
+ 		position: absolute;
+-		overflow: visible;
+ 		pointer-events: none;
+ 	}
+ 
+@@ -443,13 +491,17 @@
+ 		position: absolute;
+ 	}
+ 
++	/* Placed in Figma units, from the top left of its group of rings. */
+ 	.ring {
++		position: absolute;
++		top: calc((var(--cy) - var(--r) - var(--rings-top, 0)) * var(--u));
++		left: calc((var(--cx) - var(--r)) * var(--u));
++		width: calc(2 * var(--r) * var(--u));
++		height: calc(2 * var(--r) * var(--u));
++		overflow: visible;
+ 		fill: none;
+ 		stroke: rgb(169 193 255 / 0.45);
+ 		stroke-linecap: round;
+-		transform-box: fill-box;
+-		transform-origin: center;
+-		rotate: 6.15deg;
+ 	}
+ 
+ 	.ring-inner {
+@@ -948,6 +1000,7 @@
+ 		}
+ 
+ 		.desktop-rings {
++			--rings-top: -300;
+ 			inset: calc(-300 * var(--u)) auto auto 0;
+ 			display: block;
+ 			width: calc(1512 * var(--u));
+@@ -996,30 +1049,12 @@
+ 	}
+ 
+ 	@media (prefers-reduced-motion: no-preference) {
+-		.ring-inner {
+-			animation: ring-turn 90s linear infinite;
+-		}
+-
+-		.ring-middle {
+-			animation: ring-turn 150s linear infinite;
+-		}
+-
+-		.ring-outer {
+-			animation: ring-turn 240s linear infinite;
+-		}
+-
+ 		.waiting .active :is(.answer-art, .arms),
+ 		.waiting .answer.active {
+ 			animation-play-state: paused;
+ 		}
+ 	}
+ 
+-	@keyframes ring-turn {
+-		to {
+-			rotate: 366.15deg;
+-		}
+-	}
+-
+ 	@media (prefers-reduced-motion: reduce) {
+ 		.active :is(.answer-art, .arms),
+ 		.answer.active {
+diff --git a/src/lib/gsap.ts b/src/lib/gsap.ts
+index 84cf867..bed17ea 100644
+--- a/src/lib/gsap.ts
++++ b/src/lib/gsap.ts
+@@ -15,28 +15,34 @@ export function pauseOffscreen(section: Element, animations: gsap.core.Animation
+ 	});
+ }
+ 
++/**
++ * Bobs each sprite up and down forever. It is a CSS animation rather than a tween, so the browser's
++ * compositor moves the sprites: no style recalculation, layout or paint on the main thread each
++ * frame. gsap.set records the styles, so reverting the surrounding context removes them.
++ */
+ export function floatSprites(
+ 	section: Element,
+ 	sprites: Iterable<Element>,
+ 	compact: boolean,
+ 	startDelay = 0
+ ) {
+-	const float = compact ? 2 : 4;
+-	const between = [...sprites].map((sprite) =>
+-		gsap.fromTo(
+-			sprite,
+-			{ translate: `0px ${-float}px` },
+-			{
+-				translate: `0px ${float}px`,
+-				duration: gsap.utils.random(2, 3),
+-				delay: startDelay + gsap.utils.random(0, 0.4),
+-				ease: 'sine.inOut',
+-				yoyo: true,
+-				repeat: -1
+-			}
+-		)
+-	);
+-	pauseOffscreen(section, between);
++	const between = [...sprites] as HTMLElement[];
++	if (!between.length) return;
++	gsap.set(between, {
++		'--float': `${compact ? 2 : 4}px`,
++		// sine.inOut, as a CSS curve. Paused until the section is on screen.
++		animation: () =>
++			`float-sprite ${gsap.utils.random(2, 3).toFixed(2)}s ${(startDelay + gsap.utils.random(0, 0.4)).toFixed(2)}s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate both paused`
++	});
++	ScrollTrigger.create({
++		trigger: section,
++		start: 'top bottom',
++		end: 'bottom top',
++		onToggle: ({ isActive }) =>
++			between.forEach(
++				(sprite) => (sprite.style.animationPlayState = isActive ? 'running' : 'paused')
++			)
++	});
+ }
+ 
+ /**
+-- 
+2.43.0
+
+
+From d6e43487a4421bd53e233ac025816f199fdca0ba Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 04:33:03 +0000
+Subject: [PATCH 2/2] Stop the Apply section flipping upside down in some
+ browsers
+
+The Apply cluster scales by --fit, which divided two lengths with
+tan(atan2(100svh - 6.5rem, 995 * 100vw / 1512)). Some browsers resolve
+that to a negative number, so `scale` turned the whole cluster upside
+down and the section collapsed onto the footer. The wide-screen zoom used
+the same trick.
+
+viewport.ts now publishes the screen's width and height and the root
+font size as plain numbers, and both styles divide those instead, with
+--fit clamped between 0.25 and 1. In Chromium the results match the old
+ones exactly at every size checked.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cd1Yrf1XZTUSosoDZj7qrm
+---
+ .../components/sections/Applications.svelte   | 10 ++++--
+ src/lib/viewport.ts                           | 33 +++++++++++++++++++
+ src/routes/+page.svelte                       |  5 ++-
+ 3 files changed, 45 insertions(+), 3 deletions(-)
+ create mode 100644 src/lib/viewport.ts
+
+diff --git a/src/lib/components/sections/Applications.svelte b/src/lib/components/sections/Applications.svelte
+index 2924d7f..5301a32 100644
+--- a/src/lib/components/sections/Applications.svelte
++++ b/src/lib/components/sections/Applications.svelte
+@@ -504,8 +504,14 @@
+ 		/* Everything that moves spans 995 units, from the orange chevron's top (181.7 units down)
+ 		   to the blue chevron's bottom. Where the screen below the 5rem nav bar (and 1.5rem of room
+ 		   at the bottom) is shorter than that, the layout shrinks until it all fits at once. */
+-		/* Both lengths are in screen units, so the zoom on wide screens (see +page.svelte) cancels out. */
+-		--fit: min(1, tan(atan2(100svh - 6.5rem, 995 * 100vw / 1512)));
++		/* Both lengths are in screen pixels (see viewport.ts), so the zoom on wide screens (see
++		   +page.svelte) cancels out. Until they are known, the layout stays full size. */
++		--fit: clamp(
++			0.25,
++			(var(--screen-height, 99999) - 6.5 * var(--rem, 16)) /
++				(995 * var(--screen-width, 1512) / 1512),
++			1
++		);
+ 		position: relative;
+ 		/* Figma's footer starts 1465.7 units below the top of the hill. A smaller layout leaves less
+ 		   space above it. */
+diff --git a/src/lib/viewport.ts b/src/lib/viewport.ts
+new file mode 100644
+index 0000000..ec04855
+--- /dev/null
++++ b/src/lib/viewport.ts
+@@ -0,0 +1,33 @@
++const properties = ['--screen-width', '--screen-height', '--rem'] as const;
++
++/**
++ * Publishes the screen's size on the root element as plain numbers of CSS pixels: `--screen-width`
++ * (100vw), `--screen-height` (100svh) and `--rem`. Styles that scale with the screen divide these.
++ *
++ * CSS can divide one length by another with `tan(atan2(a, b))`, but browsers do not all resolve it
++ * the same way. Where it came out negative, the Apply section's `scale` turned it upside down.
++ */
++export function watchViewport() {
++	const root = document.documentElement;
++	// A hidden box the size of the screen. Older browsers without svh fall back to vh.
++	const probe = document.createElement('div');
++	probe.setAttribute('aria-hidden', 'true');
++	probe.style.cssText =
++		'position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none;';
++	document.body.append(probe);
++
++	const update = () => {
++		root.style.setProperty('--screen-width', String(probe.offsetWidth));
++		root.style.setProperty('--screen-height', String(probe.offsetHeight));
++		root.style.setProperty('--rem', String(parseFloat(getComputedStyle(root).fontSize) || 16));
++	};
++	update();
++	const sizes = new ResizeObserver(update);
++	sizes.observe(probe);
++
++	return () => {
++		sizes.disconnect();
++		probe.remove();
++		properties.forEach((property) => root.style.removeProperty(property));
++	};
++}
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index 8227606..27935f7 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -10,9 +10,11 @@
+ 	import Applications from '#lib/components/sections/Applications.svelte';
+ 	import Footer from '#lib/components/sections/Footer.svelte';
+ 	import { onMount } from 'svelte';
++	import { watchViewport } from '#lib/viewport.ts';
+ 
+ 	onMount(() => {
+ 		if (!location.hash) window.scrollTo(0, 0);
++		return watchViewport();
+ 	});
+ </script>
+ 
+@@ -71,7 +73,8 @@
+ 		/* Scale the desktop composition as a whole, without adding gutters. */
+ 		.faq-and-apply,
+ 		.page > :global(footer) {
+-			zoom: tan(atan2(100vw, var(--desktop-scene-width)));
++			/* 100vw / 108rem (--desktop-scene-width), from the sizes viewport.ts publishes. */
++			zoom: calc(var(--screen-width, 1728) / (108 * var(--rem, 16)));
+ 		}
+ 	}
+ 
+-- 
+2.43.0
+
