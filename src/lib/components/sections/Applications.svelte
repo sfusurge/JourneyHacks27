@@ -603,6 +603,7 @@
 		--scale: 1;
 		position: absolute;
 		pointer-events: auto;
+		cursor: pointer;
 		top: calc(var(--y) * var(--unit));
 		left: calc(var(--x) * var(--unit));
 		width: calc(704 * var(--scale) * var(--unit));
@@ -612,10 +613,6 @@
 		text-decoration: none;
 		transform: translate(calc(-50% + var(--shift, 0) * 6 * var(--unit)), -50%) rotate(var(--rotate));
 		-webkit-tap-highlight-color: transparent;
-	}
-
-	a.application {
-		cursor: pointer;
 	}
 
 	.application:focus-visible {
