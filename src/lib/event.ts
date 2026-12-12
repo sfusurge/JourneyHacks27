@@ -1,10 +1,10 @@
 export const event = {
 	name: 'JourneyHacks 2027',
 	organizer: 'SFU Surge',
-	// TODO: Get the live mentor application URL from the organizers.
 	applicationLinks: {
 		hacker: 'https://portal.sfusurge.com/',
-		mentor: ''
+		mentor:
+			'https://docs.google.com/forms/d/e/1FAIpQLSe4C62Wl61O55CBHij02KhL5s7FEP9vuCMdIyaY3ikQJY1yAQ/viewform?usp=header'
 	}
 };
 
