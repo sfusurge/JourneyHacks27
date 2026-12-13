@@ -16,8 +16,8 @@ export const figmaEventDraft = {
 	applicationsOpen: '2026-12-09',
 	// The Apply mockup shows these as deadlines at 11:59 PM: "By Dec. 20th @ 11:59PM".
 	applicationLabelDates: {
-		hacker: '2026-12-20',
-		mentor: '2026-12-21'
+		hacker: '2027-01-02',
+		mentor: '2027-01-02'
 	},
 	description:
 		'JourneyHacks is a 12-hour hackathon where new hackers and project creators come together to learn, connect, and kick-start strong project ideas. It’s designed to help participants build the foundation of a project within 12 hours, not just as a one-time event, but as a launch point to continue developing meaningful projects beyond the hackathon.',
