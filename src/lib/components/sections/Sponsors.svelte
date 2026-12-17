@@ -121,15 +121,18 @@
 	}
 
 	/* Phones: a 402-wide layout, capped so it does not grow past 1.25px a unit. The glow and the
-	   constellations keep the desktop arrangement, scaled by --scale around the glow's bright centre
-	   (x = 744.6 in desktop units), and the logos flow in rows over that centre. */
+	   constellations keep the desktop arrangement, scaled by --scale around the glow's middle
+	   (x = 744.6 in desktop units), and the logos flow in rows over that middle. */
 	.stage {
 		--u: min(100cqw / 402, 1.25px);
-		--scale: 0.45;
+		--scale: 0.4;
+		--left: calc(201 - 744.6 * var(--scale));
 		position: relative;
 		width: calc(402 * var(--u));
 		height: calc(1479 * var(--scale) * var(--u));
-		margin: 0 auto;
+		/* The section shows desktop y = 160 to 1370 of the frame: the glow has faded out by then,
+		   and the constellations lie between. */
+		margin: calc(-160 * var(--scale) * var(--u)) auto calc(-109 * var(--scale) * var(--u));
 	}
 
 	.glow,
@@ -141,16 +144,18 @@
 		user-select: none;
 	}
 
+	/* Figma's glow without its grain, drawn at 85% of its size around the middle of its ellipse
+	   (744.9, 777). Its edges are the section's indigo, so it needs no transparency. */
 	.glow {
-		top: 0;
-		left: calc((201 - 744.6 * var(--scale)) * var(--u));
-		width: calc(1512 * var(--scale) * var(--u));
-		height: calc(1479 * var(--scale) * var(--u));
+		top: calc(102.1 * var(--scale) * var(--u));
+		left: calc((var(--left) + 8.9 * var(--scale)) * var(--u));
+		width: calc(1485.1 * var(--scale) * var(--u));
+		height: calc(1424.3 * var(--scale) * var(--u));
 	}
 
 	.constellation {
 		top: calc(var(--y) * var(--scale) * var(--u));
-		left: calc((201 + (var(--x) - 744.6) * var(--scale)) * var(--u));
+		left: calc((var(--left) + var(--x) * var(--scale)) * var(--u));
 		width: calc(var(--width) * var(--scale) * var(--u));
 		height: calc(var(--height) * var(--scale) * var(--u));
 		translate: -50% -50%;
@@ -163,15 +168,15 @@
 
 	h2 {
 		position: absolute;
-		/* The heading and logos, 342 units tall, are centred on the glow's centre at y = 349. */
-		top: calc(178 * var(--u));
+		/* The heading and logos, about 305 units tall, are centred on the glow's middle at y = 311. */
+		top: calc(159 * var(--u));
 		left: 50%;
 		width: calc(280 * var(--u));
 		margin: 0;
 		translate: -50% 0;
 		color: var(--color-indigo);
 		font-family: var(--font-heading);
-		font-size: max(1.25rem, calc(26 * var(--u)));
+		font-size: max(1.25rem, calc(24 * var(--u)));
 		line-height: 1.2;
 		text-align: center;
 		text-wrap: balance;
@@ -179,13 +184,13 @@
 
 	.logos {
 		position: absolute;
-		top: calc(260 * var(--u));
+		top: calc(241 * var(--u));
 		left: 50%;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
 		align-items: center;
-		gap: calc(14 * var(--u)) calc(18 * var(--u));
+		gap: calc(12 * var(--u)) calc(16 * var(--u));
 		width: calc(360 * var(--u));
 		margin: 0;
 		padding: 0;
@@ -194,8 +199,8 @@
 	}
 
 	.logos li {
-		width: calc(var(--width) * 0.5 * var(--u));
-		height: calc(var(--height) * 0.5 * var(--u));
+		width: calc(var(--width) * 0.42 * var(--u));
+		height: calc(var(--height) * 0.42 * var(--u));
 	}
 
 	.logos img {
@@ -204,21 +209,15 @@
 		height: 100%;
 	}
 
-	/* Desktop: everything at its place in the 1512-wide frame. */
+	/* Desktop: everything at its place in the 1512-wide frame, drawn at three quarters of Figma's
+	   size, centred, with the section (1210 units) no taller than the screen. */
 	@media (width >= 48rem) {
 		.stage {
-			--u: calc(100cqw / 1512);
+			--u: min(0.75 * 100cqw / 1512, 100svh / 1210);
 			--scale: 1;
-			width: 100%;
+			--left: 0;
+			width: calc(1512 * var(--u));
 			height: calc(1479 * var(--u));
-		}
-
-		.glow {
-			left: 0;
-		}
-
-		.constellation {
-			left: calc(var(--x) * var(--u));
 		}
 
 		h2 {
