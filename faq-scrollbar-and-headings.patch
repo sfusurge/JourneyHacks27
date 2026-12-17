@@ -1,0 +1,406 @@
+From 8fa1855cee764add3c1d2365dc9b957310c24397 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 21:41:49 +0000
+Subject: [PATCH] Add FAQ answer scrollbar and match FAQ and schedule headings
+ to Figma
+
+FAQ (Figma frame 1577:2):
+- Long answers get a thin scrollbar beside the text in the planet's
+  rim colour, faded so it stays quiet. It shows how much of the answer
+  is visible, and dragging it or pressing its track scrolls the answer.
+- The heading and subtitle are left-aligned on phone and desktop.
+
+Schedule (Figma frame 462:16):
+- The heading starts at y = 106 with a 52-unit line, and the venue line
+  sits at y = 171 in Gilroy Medium, reading "Simon Fraser University -
+  Burnaby campus".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Cd1Yrf1XZTUSosoDZj7qrm
+---
+ src/lib/components/sections/PlanetFaq.svelte | 200 +++++++++++++++----
+ src/lib/components/sections/Schedule.svelte  |  13 +-
+ src/lib/event.ts                             |   2 +-
+ 3 files changed, 171 insertions(+), 44 deletions(-)
+
+diff --git a/src/lib/components/sections/PlanetFaq.svelte b/src/lib/components/sections/PlanetFaq.svelte
+index 5ca3ebd..10fc525 100644
+--- a/src/lib/components/sections/PlanetFaq.svelte
++++ b/src/lib/components/sections/PlanetFaq.svelte
+@@ -445,19 +445,52 @@
+ 		};
+ 	});
+ 
+-	// Fade the bottom of a long answer while more of it is below, as in Figma frame 39.
+-	const fadeOverflow: Attachment<HTMLElement> = (box) => {
++	/*
++	 * A long answer fades at the bottom while more of it is below (Figma frame 39) and gets a thin
++	 * scrollbar beside it (frame 1577:2). The bar shows how much is visible and where; dragging it,
++	 * or pressing its track, scrolls the answer.
++	 */
++	const scrollbar: Attachment<HTMLElement> = (answer) => {
++		const box = answer.querySelector<HTMLElement>('.answer-scroll');
++		const track = answer.querySelector<HTMLElement>('.scrollbar');
++		const thumb = track?.firstElementChild;
++		if (!box || !track || !thumb) return;
+ 		const update = () => {
+-			const more = box.scrollTop + box.clientHeight < box.scrollHeight - 2;
+-			box.classList.toggle('has-more', more);
++			const range = box.scrollHeight - box.clientHeight;
++			answer.classList.toggle('scrolls', range > 2);
++			box.classList.toggle('has-more', box.scrollTop < range - 2);
++			answer.style.setProperty('--thumb-size', `${box.clientHeight / box.scrollHeight}`);
++			answer.style.setProperty('--thumb-at', `${range > 0 ? box.scrollTop / range : 0}`);
++		};
++		// Measured on screen, so the zoom and scaling of the layout cancel out.
++		let grab = 0;
++		const drag = (event: PointerEvent) => {
++			const bar = track.getBoundingClientRect();
++			const free = bar.height - thumb.getBoundingClientRect().height;
++			const range = box.scrollHeight - box.clientHeight;
++			box.scrollTop = ((event.clientY - bar.top - grab) / free) * range;
++		};
++		const press = (event: PointerEvent) => {
++			const { top, height } = thumb.getBoundingClientRect();
++			// Hold the thumb where it was grabbed; a press on the track centres it there.
++			grab = thumb.contains(event.target as Node) ? event.clientY - top : height / 2;
++			track.setPointerCapture(event.pointerId);
++			track.addEventListener('pointermove', drag);
++			drag(event);
+ 		};
++		const release = () => track.removeEventListener('pointermove', drag);
++
+ 		const resize = new ResizeObserver(update);
+ 		resize.observe(box);
+ 		box.addEventListener('scroll', update, { passive: true });
++		track.addEventListener('pointerdown', press);
++		track.addEventListener('lostpointercapture', release);
+ 		update();
+ 		return () => {
+ 			resize.disconnect();
+ 			box.removeEventListener('scroll', update);
++			track.removeEventListener('pointerdown', press);
++			track.removeEventListener('lostpointercapture', release);
+ 		};
+ 	};
+ </script>
+@@ -571,28 +604,33 @@
+ 
+ 		{#each planets as planet (planet.name)}
+ 			{@const item = faqItems[planet.name]}
+-			<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus and scroll long answers.) -->
+ 			<div
+ 				class="answer"
+ 				class:active={active === planet.name}
+ 				data-planet={planet.name}
+-				id={`faq-answer-${planet.name}`}
+-				role="region"
+-				aria-labelledby={`faq-question-${planet.name}`}
+-				tabindex="0"
+-				{@attach fadeOverflow}
++				{@attach scrollbar}
+ 			>
+-				<div class="answer-copy">
+-					{#if 'checklist' in item}
+-						<p>{item.intro}</p>
+-						<ul>
+-							{#each item.checklist as entry (entry)}
+-								<li>{entry}</li>
+-							{/each}
+-						</ul>
+-					{/if}
+-					<p>{item.answer}</p>
++				<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus and scroll long answers.) -->
++				<div
++					class="answer-scroll"
++					id={`faq-answer-${planet.name}`}
++					role="region"
++					aria-labelledby={`faq-question-${planet.name}`}
++					tabindex="0"
++				>
++					<div class="answer-copy">
++						{#if 'checklist' in item}
++							<p>{item.intro}</p>
++							<ul>
++								{#each item.checklist as entry (entry)}
++									<li>{entry}</li>
++								{/each}
++							</ul>
++						{/if}
++						<p>{item.answer}</p>
++					</div>
+ 				</div>
++				<div class="scrollbar" aria-hidden="true"><span></span></div>
+ 			</div>
+ 		{/each}
+ 
+@@ -684,12 +722,12 @@
+ 		}
+ 	}
+ 
++	/* Left-aligned, 24 units in from the phone frame's edge, like Figma frame 1577:2 on desktop. */
+ 	header {
+ 		position: relative;
+ 		z-index: 1;
+-		width: calc(370 * var(--u));
++		width: calc(354 * var(--u));
+ 		margin-inline: auto;
+-		text-align: center;
+ 	}
+ 
+ 	h2 {
+@@ -702,7 +740,7 @@
+ 
+ 	header p {
+ 		max-width: calc(264 * var(--u));
+-		margin: calc(8 * var(--u)) auto 0;
++		margin: calc(8 * var(--u)) 0 0;
+ 		font-family: var(--font-heading);
+ 		font-size: max(0.875rem, calc(16 * var(--u)));
+ 		font-weight: 700;
+@@ -800,6 +838,10 @@
+ 		--copy-width: 160;
+ 		--copy-height: 140;
+ 		--copy-size: max(0.8125rem, calc(14 * var(--u)));
++		--bar-gap: 12;
++		--bar-width: 4;
++		--bar-height: 100;
++		--bar-inside: 1;
+ 		--phone-d: 124;
+ 		position: relative;
+ 		width: calc(402 * var(--u));
+@@ -1010,45 +1052,118 @@
+ 	/* The answer text */
+ 
+ 	.answer {
++		/* An answer with a scrollbar moves right by half the bar's room, so both stay centred. On
++		   phones (--bar-inside: 1) the room comes out of the text's width instead of the planet's. */
++		--bar-room: 0;
+ 		position: absolute;
+ 		top: calc(var(--copy-top) * var(--u));
+ 		left: calc(var(--copy-x) * var(--u));
+-		display: flex;
+-		flex-direction: column;
+-		justify-content: safe center;
+-		width: calc(var(--copy-width) * var(--u));
++		width: calc((var(--copy-width) - var(--bar-inside) * 2 * var(--bar-room)) * var(--u));
+ 		height: calc(var(--copy-height) * var(--u));
+-		overflow-y: auto;
+-		translate: -50% 0;
++		translate: calc(var(--bar-room) * var(--u) - 50%) 0;
+ 		color: var(--color-indigo);
+ 		font-size: var(--copy-size);
+ 		line-height: 1.2;
+ 		opacity: 0;
+-		scrollbar-width: none;
+ 		visibility: hidden;
+-		overscroll-behavior: contain;
+ 		transition:
+ 			opacity 200ms ease,
+ 			visibility 0s 200ms;
+ 	}
+ 
+-	.answer::-webkit-scrollbar {
+-		display: none;
++	.answer:global(.scrolls) {
++		--bar-room: calc((var(--bar-gap) + var(--bar-width)) / 2);
+ 	}
+ 
+-	.answer[data-planet='orange'] {
+-		color: #8b2900;
++	.answer-scroll {
++		display: flex;
++		flex-direction: column;
++		justify-content: safe center;
++		height: 100%;
++		overflow-y: auto;
++		scrollbar-width: none;
++		overscroll-behavior: contain;
++	}
++
++	.answer-scroll::-webkit-scrollbar {
++		display: none;
+ 	}
+ 
+-	.answer:global(.has-more) {
++	.answer-scroll:global(.has-more) {
+ 		mask-image: linear-gradient(#000 calc(100% - 2.6em), transparent calc(100% - 0.2em));
+ 	}
+ 
+-	.answer:focus-visible {
++	.answer-scroll:focus-visible {
+ 		outline-color: var(--color-indigo);
+ 		outline-offset: 0.25rem;
+ 	}
+ 
++	/* Figma frame 1577:2: a thin bar left of the text in the planet's colour, faded so it stays
++	   quiet. Its track is the same colour, fainter still. */
++	.scrollbar {
++		position: absolute;
++		top: 50%;
++		right: calc(100% + var(--bar-gap) * var(--u));
++		width: max(3px, calc(var(--bar-width) * var(--u)));
++		height: min(100%, calc(var(--bar-height) * var(--u)));
++		translate: 0 -50%;
++		border-radius: 999px;
++		background: color-mix(in srgb, var(--bar-color) 25%, transparent);
++		opacity: 0.7;
++		visibility: hidden;
++		cursor: pointer;
++		touch-action: none;
++		transition: opacity 200ms ease;
++	}
++
++	/* Easier to grab than the bar itself. */
++	.scrollbar::before {
++		position: absolute;
++		inset: 0 -0.5rem;
++		content: '';
++	}
++
++	.scrollbar:hover,
++	.scrollbar:active {
++		opacity: 1;
++	}
++
++	.answer:global(.scrolls) .scrollbar {
++		visibility: inherit;
++	}
++
++	.scrollbar span {
++		position: absolute;
++		top: calc(var(--thumb-at, 0) * (1 - var(--thumb-size, 1)) * 100%);
++		left: 0;
++		width: 100%;
++		height: calc(var(--thumb-size, 1) * 100%);
++		border-radius: inherit;
++		background: var(--bar-color);
++	}
++
++	/* Each planet's rim colour; the gold is a little deeper, so it shows on the white. */
++	.answer[data-planet='gold'] {
++		--bar-color: #e3a008;
++	}
++
++	.answer[data-planet='orange'] {
++		--bar-color: #fe7138;
++		color: #8b2900;
++	}
++
++	.answer[data-planet='blue'] {
++		--bar-color: #2a5ec1;
++	}
++
++	.answer[data-planet='lightBlue'] {
++		--bar-color: #3e96fa;
++	}
++
++	.answer[data-planet='purple'] {
++		--bar-color: #b132da;
++	}
++
+ 	.answer.active {
+ 		opacity: 1;
+ 		visibility: visible;
+@@ -1059,7 +1174,7 @@
+ 	@keyframes answer-in {
+ 		from {
+ 			opacity: 0;
+-			translate: -50% 0.4em;
++			translate: calc(var(--bar-room) * var(--u) - 50%) 0.4em;
+ 		}
+ 	}
+ 
+@@ -1249,7 +1364,6 @@
+ 			position: absolute;
+ 			inset: calc(99 * var(--u)) auto auto calc(50% - 654 * var(--u));
+ 			width: calc(490 * var(--u));
+-			text-align: start;
+ 		}
+ 
+ 		h2 {
+@@ -1259,13 +1373,13 @@
+ 			white-space: nowrap;
+ 		}
+ 
++		/* Figma frame 1577:2: two 30-unit lines at y = 165, under the heading's 52-unit line. */
+ 		header p {
+ 			width: calc(390 * var(--u));
+ 			max-width: none;
+-			margin: calc(10 * var(--u)) 0 0 calc(50 * var(--u));
++			margin-top: calc(14 * var(--u));
+ 			font-size: max(1rem, calc(24 * var(--u)));
+ 			line-height: calc(30 * var(--u));
+-			text-align: center;
+ 		}
+ 
+ 		/* Desktop art, centred on the Figma positions */
+@@ -1358,6 +1472,10 @@
+ 			--copy-width: 234;
+ 			--copy-height: 190;
+ 			--copy-size: max(0.8125rem, calc(16 * var(--u)));
++			--bar-gap: 24;
++			--bar-width: 5;
++			--bar-height: 142;
++			--bar-inside: 0;
+ 			position: absolute;
+ 			inset: 0 auto auto 50%;
+ 			height: calc(982 * var(--u));
+diff --git a/src/lib/components/sections/Schedule.svelte b/src/lib/components/sections/Schedule.svelte
+index 912d2e9..f28b00e 100644
+--- a/src/lib/components/sections/Schedule.svelte
++++ b/src/lib/components/sections/Schedule.svelte
+@@ -497,6 +497,11 @@
+ 		line-height: 1.3;
+ 	}
+ 
++	/* Figma sets the venue in Gilroy Medium. */
++	header p {
++		font-weight: 500;
++	}
++
+ 	ol {
+ 		display: grid;
+ 		gap: 0.15rem;
+@@ -729,19 +734,23 @@
+ 		}
+ 
+ 		/* Position the constellation and its labels on the same responsive canvas. */
++		/* Figma frame 462:16: the heading's 52-unit line starts at y = 106, the venue's 29-unit
++		   line at y = 171. */
+ 		.has-desktop-map header {
+ 			position: absolute;
+-			inset: calc(118 * var(--figma-unit)) auto auto calc(40 * var(--figma-unit));
++			inset: calc(106 * var(--figma-unit)) auto auto calc(40 * var(--figma-unit));
+ 			max-inline-size: none;
+ 		}
+ 
+ 		.has-desktop-map h2 {
+ 			font-size: calc(42 * var(--figma-unit));
++			line-height: calc(52 * var(--figma-unit));
+ 		}
+ 
+ 		.has-desktop-map p {
+-			margin-block-start: calc(6 * var(--figma-unit));
++			margin-block-start: calc(13 * var(--figma-unit));
+ 			font-size: calc(24 * var(--figma-unit));
++			line-height: calc(29 * var(--figma-unit));
+ 		}
+ 
+ 		.has-desktop-map ol {
+diff --git a/src/lib/event.ts b/src/lib/event.ts
+index 1225c96..5606089 100644
+--- a/src/lib/event.ts
++++ b/src/lib/event.ts
+@@ -11,7 +11,7 @@ export const event = {
+ // Reference from the Final Website Figma page. Confirm dates and copy before publishing.
+ export const figmaEventDraft = {
+ 	date: '2027-01-09',
+-	venue: 'Simon Fraser University, Burnaby campus',
++	venue: 'Simon Fraser University - Burnaby campus',
+ 	timeZone: 'America/Vancouver',
+ 	applicationsOpen: '2026-12-09',
+ 	// The Apply mockup shows these as deadlines at 11:59 PM: "By Dec. 20th @ 11:59PM".
+-- 
+2.43.0
+
