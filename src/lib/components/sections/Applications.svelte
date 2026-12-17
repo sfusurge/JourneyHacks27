@@ -113,7 +113,8 @@
 		hover: Placement;
 		/** The two middle points of the curve the chevron travels along, in frame units. */
 		path: readonly [Point, Point];
-		phone: Placement & { size: number };
+		/** Phones turn it the same way but place it in the 402-wide frame, drawn at `size`. */
+		phone: { rest: Point; hover: Point; path: readonly [Point, Point]; size: number };
 	};
 	const chevrons: Chevron[] = [
 		{
@@ -129,7 +130,16 @@
 				[1150, 1250],
 				[940, 1200]
 			],
-			phone: { centre: [318, 498], turn: -139.91, rotateY: figmaPose.rotateY, size: 0.4 }
+			// Its desktop place under the grown button, at the buttons' phone scale (338 / 704).
+			phone: {
+				rest: [318, 498],
+				hover: [239, 429],
+				path: [
+					[317, 492],
+					[267, 450]
+				],
+				size: 0.4
+			}
 		},
 		{
 			kind: 'hacker',
@@ -142,7 +152,17 @@
 				[200, 830],
 				[420, 1215]
 			],
-			phone: { centre: [64, 150], turn: -115.02, rotateY: figmaPose.rotateY, size: 0.42 }
+			// Over the faded mentor button, as on desktop. The curve swings less wide, as the chevron
+			// starts near the edge of the screen.
+			phone: {
+				rest: [64, 150],
+				hover: [182, 388],
+				path: [
+					[30, 230],
+					[110, 420]
+				],
+				size: 0.42
+			}
 		}
 	];
 
@@ -152,25 +172,66 @@
 			(value) => value * chevron.scale
 		) as unknown as Point;
 
+	const lerp = (from: number, to: number, progress: number) => from + (to - from) * progress;
+	const cos = (degrees: number) => Math.cos((degrees * Math.PI) / 180);
+
+	/**
+	 * The CSS variables that put a chevron `progress` of the way to its button. Its middle follows
+	 * a cubic curve and its container turns around that middle, so the middle stays on the curve.
+	 * The phone layout reads its own variables, so both can sit in one style attribute.
+	 */
+	function travel(chevron: Chevron, compact: boolean, progress: number, live = false) {
+		const { rest, hover } = chevron;
+		const [p0, p1, p2, p3] = compact
+			? [chevron.phone.rest, ...chevron.phone.path, chevron.phone.hover]
+			: [rest.centre, ...chevron.path, hover.centre];
+		const [t, s] = [progress, 1 - progress];
+		const curve = (axis: 0 | 1) =>
+			s ** 3 * p0[axis] + 3 * s * s * t * p1[axis] + 3 * s * t * t * p2[axis] + t ** 3 * p3[axis];
+		const rotateY = lerp(rest.rotateY, hover.rotateY, progress);
+		// Drawn live, the chevron turns on Y around a point off its middle, so its middle moves in
+		// the container. The static image is squeezed about its own middle instead: its width
+		// follows the cosine of the turn, so at -150° it is the rest pose mirrored.
+		const [localX, localY] = localCentre(chevron, live ? rotateY : rest.rotateY);
+		const prefix = compact ? '--phone-' : '--';
+		return {
+			rotateY,
+			vars: {
+				[`${prefix}x`]: curve(0),
+				[`${prefix}y`]: curve(1) - (compact ? 0 : sectionTop),
+				[`${prefix}turn`]: `${lerp(rest.turn, hover.turn, progress)}deg`,
+				[`${prefix}local-x`]: localX,
+				[`${prefix}local-y`]: localY,
+				'--face': cos(rotateY) / cos(rest.rotateY)
+			}
+		};
+	}
+
 	function chevronStyle(chevron: Chevron) {
 		const [width, height] = chevron.shape.container.map((value) => value * chevron.scale);
 		const [left, top, imageWidth, imageHeight] = chevron.shape.image;
 		const [containerWidth, containerHeight] = chevron.shape.container;
-		const place = (prefix: string, { centre, turn, rotateY }: Placement, top: number, size = 1) => {
-			const [x, y] = localCentre(chevron, rotateY);
-			return `--${prefix}x: ${centre[0]}; --${prefix}y: ${centre[1] - top}; --${prefix}turn: ${turn}deg; --${prefix}size: ${size}; --${prefix}local-x: ${x}; --${prefix}local-y: ${y};`;
+		const vars = {
+			...travel(chevron, false, 0).vars,
+			...travel(chevron, true, 0).vars,
+			'--width': width,
+			'--height': height,
+			'--size': 1,
+			'--phone-size': chevron.phone.size,
+			'--image-left': `${(left / containerWidth) * 100}%`,
+			'--image-top': `${(top / containerHeight) * 100}%`,
+			'--image-width': `${(imageWidth / containerWidth) * 100}%`,
+			'--image-height': `${(imageHeight / containerHeight) * 100}%`
 		};
-		return [
-			`--width: ${width}; --height: ${height};`,
-			place('', chevron.rest, sectionTop),
-			place('phone-', chevron.phone, 0, chevron.phone.size),
-			`--image-left: ${(left / containerWidth) * 100}%; --image-top: ${(top / containerHeight) * 100}%;`,
-			`--image-width: ${(imageWidth / containerWidth) * 100}%; --image-height: ${(imageHeight / containerHeight) * 100}%;`
-		].join(' ');
+		return Object.entries(vars)
+			.map(([name, value]) => `${name}: ${value}`)
+			.join('; ');
 	}
 
 	let section: HTMLElement;
 	let stage: HTMLDivElement;
+	// Set by mouse events rather than pointer events: phones send them for a tap too, and then keep
+	// the "mouse" over the button until the next tap elsewhere, as they do for :hover.
 	let hovered = $state<Kind | null>(null);
 	let focused = $state<Kind | null>(null);
 	let active = $derived(hovered ?? focused);
@@ -180,10 +241,6 @@
 		const kind = active;
 		setActive?.(kind);
 	});
-	// A tap would start and end a hover at once, so only a mouse or pen hovers.
-	const hover = (event: PointerEvent, kind: Kind | null) => {
-		if (event.pointerType !== 'touch') hovered = kind;
-	};
 
 	onMount(() => {
 		const motion = gsap.matchMedia();
@@ -210,16 +267,14 @@
 				floatSprites(section, section.querySelectorAll('.decoration img'), compact);
 				floatSprites(section, section.querySelectorAll('.chevron-float'), compact);
 
-				// Each chevron tilts on X and is drawn live with WebGL; without it the static image
-				// stays. On desktop it can also travel to its button and turn on Y on the way.
+				// Each chevron is drawn live with WebGL, tilting on X, where the browser draws it on the
+				// GPU; otherwise the static image stays. Either way it travels to its button.
 				const tracks = chevrons.flatMap((chevron) => {
 					const element = stage.querySelector<HTMLElement>(`.chevron.${chevron.kind}`);
 					const canvas = element?.querySelector('canvas');
 					if (!element || !canvas) return [];
-					const turnsY = compact
-						? [figmaPose.rotateY, figmaPose.rotateY]
-						: [chevron.rest.rotateY, chevron.hover.rotateY];
-					const live = createLiveBracket(
+					const turnsY = [chevron.rest.rotateY, chevron.hover.rotateY];
+					const bracket = createLiveBracket(
 						canvas,
 						chevron.shape,
 						{
@@ -228,15 +283,14 @@
 						},
 						() => void (track.dirty = true)
 					);
-					if (!live) return [];
-					element.classList.add('is-live');
 					const track = {
 						chevron,
 						element,
 						canvas,
-						live,
+						live: bracket,
 						tilt: { x: figmaPose.rotateX },
 						travel: { progress: 0 },
+						rotateY: chevron.rest.rotateY,
 						// Draw on the next frame: for the first frame, a resize or a step of the travel.
 						dirty: true,
 						// Draw when the next tilt frame is due: the slow tilt is drawn less often.
@@ -244,142 +298,122 @@
 						drawnAt: -Infinity,
 						onScreen: false
 					};
-					const tilting = gsap.fromTo(
-						track.tilt,
-						{ x: -restingTilt },
-						{
-							x: restingTilt,
-							duration: gsap.utils.random(3.2, 3.8),
-							ease: 'sine.inOut',
-							yoyo: true,
-							repeat: -1,
-							onUpdate: () => void (track.tilted = true)
-						}
-					);
-					tilting.progress(figmaTiltProgress);
-					// Keep the same object: the tilt marks it for redrawing.
-					return [Object.assign(track, { tilting })];
+					return [track];
 				});
-				pauseOffscreen(
-					section,
-					tracks.map(({ tilting }) => tilting)
-				);
+				const place = (track: (typeof tracks)[number]) => {
+					const { rotateY, vars } = travel(
+						track.chevron,
+						compact,
+						track.travel.progress,
+						!!track.live
+					);
+					for (const [name, value] of Object.entries(vars)) {
+						track.element.style.setProperty(name, `${value}`);
+					}
+					track.rotateY = rotateY;
+					track.dirty = true;
+				};
 
-				const lerp = (from: number, to: number, progress: number) => from + (to - from) * progress;
+				const live = tracks.filter((track) => track.live);
+				const tilting = live.map((track) => {
+					track.element.classList.add('is-live');
+					return gsap
+						.fromTo(
+							track.tilt,
+							{ x: -restingTilt },
+							{
+								x: restingTilt,
+								duration: gsap.utils.random(3.2, 3.8),
+								ease: 'sine.inOut',
+								yoyo: true,
+								repeat: -1,
+								onUpdate: () => void (track.tilted = true)
+							}
+						)
+						.progress(figmaTiltProgress);
+				});
+				pauseOffscreen(section, tilting);
+
 				// Every redraw runs the chevron shader for each pixel of its canvas. The idle tilt
 				// turns at most a few degrees a second, so 30 frames a second look as smooth as 60.
 				const tiltFrame = 1 / 30;
 				const render = (time: number) => {
-					let unit: number | undefined;
-					for (const track of tracks) {
+					for (const track of live) {
 						if (!track.dirty && !(track.tilted && time - track.drawnAt >= tiltFrame)) continue;
 						track.dirty = track.tilted = false;
 						track.drawnAt = time;
-						const { chevron, travel } = track;
-						const progress = compact ? 0 : travel.progress;
-						const rotateY = lerp(chevron.rest.rotateY, chevron.hover.rotateY, progress);
-						if (progress > 0) {
-							// The middle of the chevron follows a cubic curve, and the container turns
-							// around it, so the chevron's middle stays on the curve as it turns.
-							const [p0, p3] = [chevron.rest.centre, chevron.hover.centre];
-							const [p1, p2] = chevron.path;
-							const t = progress,
-								s = 1 - t;
-							const curve = (axis: 0 | 1) =>
-								s ** 3 * p0[axis] +
-								3 * s * s * t * p1[axis] +
-								3 * s * t * t * p2[axis] +
-								t ** 3 * p3[axis];
-							const turn = lerp(chevron.rest.turn, chevron.hover.turn, progress);
-							const [localX, localY] = localCentre(chevron, rotateY);
-							// Read only while travelling, so an idle frame never forces a layout.
-							unit ??= stage.clientWidth / 1512;
-							track.element.style.transform = `translate(${curve(0) * unit}px, ${below(curve(1)) * unit}px) rotate(${turn}deg) scale(1, -1) translate(${-localX * unit}px, ${-localY * unit}px)`;
-						} else {
-							track.element.style.removeProperty('transform');
-						}
-						track.live.draw({ rotateX: track.tilt.x, rotateY });
+						track.live?.draw({ rotateX: track.tilt.x, rotateY: track.rotateY });
 					}
 				};
-				// Only run the render loop while a chevron's canvas is on screen.
+				// Only run the render loop while a live canvas is on screen. A chevron that travels
+				// on screen is drawn as soon as it gets there.
 				const visibility = new IntersectionObserver((entries) => {
 					for (const entry of entries) {
-						const track = tracks.find(({ canvas }) => canvas === entry.target);
+						const track = live.find(({ canvas }) => canvas === entry.target);
 						if (track) track.onScreen = entry.isIntersecting;
 					}
-					if (tracks.some(({ onScreen }) => onScreen)) gsap.ticker.add(render);
+					if (live.some(({ onScreen }) => onScreen)) gsap.ticker.add(render);
 					else gsap.ticker.remove(render);
 				});
-				tracks.forEach(({ canvas }) => visibility.observe(canvas));
+				live.forEach(({ canvas }) => visibility.observe(canvas));
 
-				if (!compact) {
-					const mentor = stage.querySelector<HTMLElement>('.application.mentor');
-					const subtitle = stage.querySelector<HTMLElement>('.subtitle');
-					const decoration = section.querySelector<HTMLElement>('.decoration');
-					const fades = (kind: Kind | null) => ({
-						hacker: kind === 'mentor',
-						mentor: kind === 'hacker',
-						decoration: kind !== null
+				const mentor = stage.querySelector<HTMLElement>('.application.mentor');
+				const hacker = stage.querySelector<HTMLElement>('.application.hacker');
+				const fades = (kind: Kind | null) => ({
+					hacker: kind === 'mentor',
+					mentor: kind === 'hacker',
+					decoration: kind !== null
+				});
+				const fading = {
+					hacker: [hacker, stage.querySelector('.chevron.hacker')],
+					mentor: [mentor, stage.querySelector('.chevron.mentor')],
+					decoration: [section.querySelector('.decoration')]
+				};
+				const spring = (target: Element | null, vars: gsap.TweenVars) =>
+					gsap.to(target, {
+						...vars,
+						duration: springDuration,
+						ease: gentleSpring,
+						overwrite: 'auto'
 					});
-					const fading = {
-						hacker: [
-							stage.querySelector('.application.hacker'),
-							stage.querySelector('.chevron.hacker')
-						],
-						mentor: [mentor, stage.querySelector('.chevron.mentor')],
-						decoration: [decoration]
-					};
-					setActive = (kind) => {
-						for (const track of tracks) {
-							const target = track.chevron.kind === kind ? 1 : 0;
-							gsap.to(track.travel, {
-								progress: target,
-								duration: Math.max(0.35, travelDuration * Math.abs(target - track.travel.progress)),
-								ease: travelEase,
-								overwrite: true,
-								onUpdate: () => void (track.dirty = true)
-							});
-						}
-						const faded = fades(kind);
-						for (const [name, elements] of Object.entries(fading)) {
-							gsap.to(elements.filter(Boolean), {
-								opacity: faded[name as keyof typeof faded] ? 0 : 1,
-								duration: fadeDuration,
-								ease: 'power1.inOut',
-								overwrite: 'auto'
-							});
-						}
-						gsap.to(mentor, {
-							'--grow': kind === 'mentor' ? 1 : 0,
-							duration: springDuration,
-							ease: gentleSpring,
+				setActive = (kind) => {
+					for (const track of tracks) {
+						const target = track.chevron.kind === kind ? 1 : 0;
+						gsap.to(track.travel, {
+							progress: target,
+							duration: Math.max(0.35, travelDuration * Math.abs(target - track.travel.progress)),
+							ease: travelEase,
+							overwrite: true,
+							onUpdate: () => place(track)
+						});
+					}
+					const faded = fades(kind);
+					for (const [name, elements] of Object.entries(fading)) {
+						gsap.to(elements.filter(Boolean), {
+							opacity: faded[name as keyof typeof faded] ? 0 : 1,
+							duration: fadeDuration,
+							ease: 'power1.inOut',
 							overwrite: 'auto'
 						});
-						gsap.to(stage.querySelector('.application.hacker'), {
-							'--shift': kind === 'hacker' ? 1 : 0,
-							duration: springDuration,
-							ease: gentleSpring,
-							overwrite: 'auto'
-						});
-						// The subtitle stays above whichever button is active, as in frame 35.
-						gsap.to(subtitle, {
-							'--shift': kind ? 1 : 0,
-							duration: springDuration,
-							ease: gentleSpring,
-							overwrite: 'auto'
-						});
-					};
-					setActive(active);
-				}
+					}
+					spring(mentor, { '--grow': kind === 'mentor' ? 1 : 0 });
+					spring(hacker, { '--shift': kind === 'hacker' ? 1 : 0 });
+					// The subtitle stays above whichever button is active, as in frame 35.
+					spring(stage.querySelector('.subtitle'), { '--shift': kind ? 1 : 0 });
+				};
+				setActive(active);
 
 				return () => {
 					setActive = undefined;
 					visibility.disconnect();
 					gsap.ticker.remove(render);
-					tracks.forEach(({ element, live }) => {
-						element.classList.remove('is-live');
-						element.style.removeProperty('transform');
-						live.destroy();
+					tracks.forEach((track) => {
+						// Back to rest, in the variables this layout reads.
+						gsap.killTweensOf(track.travel);
+						track.travel.progress = 0;
+						place(track);
+						track.element.classList.remove('is-live');
+						track.live?.destroy();
 					});
 				};
 			},
@@ -431,8 +465,8 @@
 						href={application.url}
 						target="_blank"
 						rel="noopener noreferrer"
-						onpointerenter={(event) => hover(event, application.kind)}
-						onpointerleave={(event) => hover(event, null)}
+						onmouseenter={() => (hovered = application.kind)}
+						onmouseleave={() => (hovered = null)}
 						onfocus={() => (focused = application.kind)}
 						onblur={() => (focused = null)}
 					>
@@ -445,8 +479,8 @@
 						class="application {application.kind}"
 						role="group"
 						aria-label={application.title}
-						onpointerenter={(event) => hover(event, application.kind)}
-						onpointerleave={(event) => hover(event, null)}
+						onmouseenter={() => (hovered = application.kind)}
+						onmouseleave={() => (hovered = null)}
 					>
 						{@render pill()}
 					</div>
@@ -755,6 +789,8 @@
 		left: var(--image-left);
 		width: var(--image-width);
 		height: var(--image-height);
+		/* How the static image turns on Y as it travels (see travel()). */
+		scale: var(--face, 1) 1;
 	}
 
 	/* The live canvas covers the space the chevron turns through; brackets3d.ts places it. */
@@ -771,9 +807,10 @@
 		display: block;
 	}
 
-	/* While one button is active the other fades out and stops taking the pointer. */
-	.stage[data-active='mentor'] .application.hacker,
-	.stage[data-active='hacker'] .application.mentor {
+	/* The grown mentor button covers the hacker one, which is faded and on top, so it lets the
+	   pointer through. The faded mentor button still takes the pointer: one that stopped taking it
+	   would not notice the pointer arriving from the hacker button until it moved again. */
+	.stage[data-active='mentor'] .application.hacker {
 		pointer-events: none;
 	}
 
@@ -788,8 +825,8 @@
 	}
 
 	/* No Figma frame covers phones: the buttons stack across most of the width, with one chevron
-	   and group of sprites on each side. Nothing travels on hover. The 402-wide frame grows with
-	   the screen up to 1.25 times, then stays centred. */
+	   and group of sprites on each side. A tap acts as a hover. The 402-wide frame grows with the
+	   screen up to 1.25 times, then stays centred. */
 	@media (width < 48rem) {
 		.horizon {
 			width: 248%;
