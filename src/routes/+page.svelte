@@ -8,6 +8,7 @@
 	import Schedule from '#lib/components/sections/Schedule.svelte';
 	import PlanetFaq from '#lib/components/sections/PlanetFaq.svelte';
 	import Applications from '#lib/components/sections/Applications.svelte';
+	import Sponsors from '#lib/components/sections/Sponsors.svelte';
 	import Footer from '#lib/components/sections/Footer.svelte';
 	import { onMount } from 'svelte';
 	import { watchViewport } from '#lib/viewport.ts';
@@ -42,6 +43,7 @@
 			</div>
 			<Applications />
 		</div>
+		<Sponsors />
 	</main>
 	<Footer />
 </div>
