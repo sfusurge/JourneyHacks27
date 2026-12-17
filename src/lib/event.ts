@@ -11,7 +11,7 @@ export const event = {
 // Reference from the Final Website Figma page. Confirm dates and copy before publishing.
 export const figmaEventDraft = {
 	date: '2027-01-09',
-	venue: 'Simon Fraser University, Burnaby campus',
+	venue: 'Simon Fraser University - Burnaby campus',
 	timeZone: 'America/Vancouver',
 	applicationsOpen: '2026-12-09',
 	// The Apply mockup shows these as deadlines at 11:59 PM: "By Dec. 20th @ 11:59PM".

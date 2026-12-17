@@ -497,6 +497,11 @@
 		line-height: 1.3;
 	}
 
+	/* Figma sets the venue in Gilroy Medium. */
+	header p {
+		font-weight: 500;
+	}
+
 	ol {
 		display: grid;
 		gap: 0.15rem;
@@ -729,19 +734,23 @@
 		}
 
 		/* Position the constellation and its labels on the same responsive canvas. */
+		/* Figma frame 462:16: the heading's 52-unit line starts at y = 106, the venue's 29-unit
+		   line at y = 171. */
 		.has-desktop-map header {
 			position: absolute;
-			inset: calc(118 * var(--figma-unit)) auto auto calc(40 * var(--figma-unit));
+			inset: calc(106 * var(--figma-unit)) auto auto calc(40 * var(--figma-unit));
 			max-inline-size: none;
 		}
 
 		.has-desktop-map h2 {
 			font-size: calc(42 * var(--figma-unit));
+			line-height: calc(52 * var(--figma-unit));
 		}
 
 		.has-desktop-map p {
-			margin-block-start: calc(6 * var(--figma-unit));
+			margin-block-start: calc(13 * var(--figma-unit));
 			font-size: calc(24 * var(--figma-unit));
+			line-height: calc(29 * var(--figma-unit));
 		}
 
 		.has-desktop-map ol {
