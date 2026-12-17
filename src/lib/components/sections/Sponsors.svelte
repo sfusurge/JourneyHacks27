@@ -132,7 +132,7 @@
 		height: calc(1479 * var(--scale) * var(--u));
 		/* The section shows desktop y = 160 to 1370 of the frame: the glow has faded out by then,
 		   and the constellations lie between. */
-		margin: calc(-160 * var(--scale) * var(--u)) auto calc(-109 * var(--scale) * var(--u));
+		margin: calc(-200 * var(--scale) * var(--u)) auto calc(120 * var(--scale) * var(--u));
 	}
 
 	.glow,
