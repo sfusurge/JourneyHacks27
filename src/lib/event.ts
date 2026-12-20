@@ -8,6 +8,15 @@ export const event = {
 	}
 };
 
+export type ScheduleItem = {
+	id: string;
+	time: string;
+	title: string;
+	category: 'Main' | 'Workshop';
+	location?: string;
+	presenter?: string;
+};
+
 // Reference from the Final Website Figma page. Confirm dates and copy before publishing.
 export const figmaEventDraft = {
 	date: '2027-01-09',
@@ -22,16 +31,57 @@ export const figmaEventDraft = {
 	description:
 		'JourneyHacks is a 12-hour hackathon where new hackers and project creators come together to learn, connect, and kick-start strong project ideas. It’s designed to help participants build the foundation of a project within 12 hours, not just as a one-time event, but as a launch point to continue developing meaningful projects beyond the hackathon.',
 	schedule: [
-		{ id: 'check-in', time: '08:30', title: 'Check in' },
-		{ id: 'opening', time: '09:00', title: 'Opening ceremony' },
-		{ id: 'git', time: '10:00', title: 'Intro to Git workshop' },
-		{ id: 'web-dev', time: '11:30', title: 'Intro to web dev workshop' },
-		{ id: 'lunch', time: '12:00', title: 'Lunch' },
-		{ id: 'figma-first', time: '14:30', title: 'Intro to Figma workshop' },
-		{ id: 'product', time: '15:00', title: 'Intro to product management workshop' },
-		{ id: 'figma-second', time: '16:00', title: 'Intro to Figma workshop' },
-		{ id: 'judging-first', time: '17:00', title: 'Judging' },
-		{ id: 'judging-second', time: '18:30', title: 'Judging' },
-		{ id: 'closing', time: '20:00', title: 'Closing ceremony' }
-	]
+		{ id: 'check-in', time: '08:00', title: 'Check-in', category: 'Main', location: 'Boardroom' },
+		{
+			id: 'git',
+			time: '10:10',
+			title: 'Intro to Git',
+			category: 'Workshop',
+			location: 'Ballroom',
+			presenter: 'Angus'
+		},
+		{
+			id: 'ai',
+			time: '10:45',
+			title: 'Intro to AI',
+			category: 'Workshop',
+			location: 'Ballroom',
+			presenter: 'Vince'
+		},
+		{
+			id: 'figma',
+			time: '11:20',
+			title: 'Intro to Figma',
+			category: 'Workshop',
+			location: 'Ballroom',
+			presenter: 'Winnie'
+		},
+		{
+			id: 'web-dev',
+			time: '11:55',
+			title: 'Intro to web dev',
+			category: 'Workshop',
+			location: 'Ballroom',
+			presenter: 'Mwong'
+		},
+		{ id: 'lunch', time: '12:00', title: 'Lunch', category: 'Main', location: '2nd floor' },
+		{ id: 'devpost-deadline', time: '14:00', title: 'Devpost deadline', category: 'Main' },
+		{
+			id: 'pitching',
+			time: '15:00',
+			title: 'Intro to pitching',
+			category: 'Workshop',
+			location: 'Ballroom',
+			presenter: 'Bass'
+		},
+		{ id: 'hacking-end', time: '18:00', title: 'Hacking ends', category: 'Main' },
+		{ id: 'judging', time: '18:30', title: 'Judging', category: 'Main', location: 'Cafeteria' },
+		{
+			id: 'closing',
+			time: '20:00',
+			title: 'Closing ceremony',
+			category: 'Main',
+			location: 'Ballroom'
+		}
+	] satisfies ScheduleItem[]
 } as const;

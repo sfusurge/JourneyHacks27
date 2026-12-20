@@ -5,7 +5,7 @@
 	import outerOrbit from '#lib/assets/space/orbits/outer-schedule-ring.svg';
 	import mobileBackdrop from '#lib/assets/space/constellations/schedule/schedule-mobile-backdrop.webp';
 	import orangeChevron from '#lib/assets/sprites/orange-white-chevron-sprite.svg';
-	import { figmaEventDraft } from '#lib/event.ts';
+	import { figmaEventDraft, type ScheduleItem } from '#lib/event.ts';
 	import {
 		desktopAccents,
 		desktopConstellation,
@@ -25,7 +25,8 @@
 		query: '?url'
 	});
 
-	const { date, venue, schedule } = figmaEventDraft;
+	const { date, venue } = figmaEventDraft;
+	const schedule: readonly ScheduleItem[] = figmaEventDraft.schedule;
 	const dateLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(
 		new Date(date)
 	);
@@ -59,15 +60,15 @@
 	];
 	const placements: Readonly<Partial<Record<string, Placement>>> = {
 		'check-in': [606, 340, 283, 714, 423],
-		opening: [1119, 372, 353, 1268, 447],
-		git: [1203, 594, 272, 1160, 627],
-		'web-dev': [1129, 868, 342, 1098, 902, [50]],
-		lunch: [1250, 1116, 222, 1217, 1115, [70]],
-		'figma-first': [1129, 1414, 341, 1277, 1340, [55]],
-		product: [570, 1398, 348, 739, 1354, [52, 61]],
-		'figma-second': [139, 1345, 285, 307, 1264, [60, 61]],
-		'judging-first': [43, 899, 195, 195, 839, [64]],
-		'judging-second': [57, 506, 241, 221, 615, [41]],
+		git: [1119, 372, 353, 1268, 447],
+		ai: [1203, 594, 272, 1160, 627],
+		figma: [1129, 868, 342, 1098, 902, [50]],
+		'web-dev': [1180, 1134, 292, 1217, 1115, [70]],
+		lunch: [1129, 1414, 341, 1277, 1340, [55]],
+		'devpost-deadline': [570, 1398, 348, 739, 1354, [52, 61]],
+		pitching: [139, 1345, 285, 307, 1264, [60, 61]],
+		'hacking-end': [43, 899, 215, 195, 839, [64]],
+		judging: [57, 506, 241, 221, 615, [41]],
 		closing: [195, 256, 328, 357, 369, [48]]
 	};
 	const hasDesktopMap = schedule.every(({ id }) => placements[id]);
@@ -75,15 +76,15 @@
 	// Left inset and space to the next row in the 402px phone frames.
 	const mobilePositions: Readonly<Partial<Record<string, readonly [number, number]>>> = {
 		'check-in': [61, 95],
-		opening: [223, 81],
-		git: [250, 66],
-		'web-dev': [172, 100],
-		lunch: [183, 81],
-		'figma-first': [188, 30],
-		product: [188, 43],
-		'figma-second': [188, 62],
-		'judging-first': [175, 25],
-		'judging-second': [175, 44],
+		git: [223, 81],
+		ai: [250, 66],
+		figma: [172, 100],
+		'web-dev': [183, 81],
+		lunch: [188, 30],
+		'devpost-deadline': [188, 43],
+		pitching: [188, 62],
+		'hacking-end': [175, 25],
+		judging: [175, 44],
 		closing: [146, 34]
 	};
 	const hasMobileMap = schedule.every(({ id }) => mobilePositions[id]);
@@ -408,6 +409,11 @@
 				{@const placement = placements[item.id]}
 				{@const mobilePlacement = mobilePositions[item.id]}
 				{@const dateTime = `${date}T${item.time}`}
+				{@const details = [
+					item.category === 'Main' ? undefined : item.category,
+					item.location,
+					item.presenter
+				].filter(Boolean)}
 				<li
 					data-event={item.id}
 					style:--label-x={placement?.[0]}
@@ -421,7 +427,12 @@
 						<span class="list-label">{timeFormatter.format(new Date(`${dateTime}Z`))}</span>
 						<span class="compact-label">{compactTime(item.time, item.id === 'closing')}</span>
 					</time>
-					<span>{item.title}</span>
+					<span>
+						{item.title}
+						{#if details.length}
+							<small class="event-details">{details.join(' · ')}</small>
+						{/if}
+					</span>
 				</li>
 			{/each}
 		</ol>
@@ -484,6 +495,14 @@
 	li time {
 		font-family: var(--font-heading);
 		font-weight: 700;
+	}
+
+	.event-details {
+		display: block;
+		margin-block-start: 0.2rem;
+		color: #d4e2ff;
+		font-size: 0.875em;
+		line-height: 1.35;
 	}
 
 	h2 {
@@ -709,7 +728,7 @@
 			text-shadow: 0 1px 3px var(--color-indigo);
 		}
 
-		.has-mobile-map li[data-event='git'] {
+		.has-mobile-map li[data-event='ai'] {
 			display: block;
 		}
 
@@ -771,15 +790,6 @@
 			font-size: calc(32 * var(--figma-unit));
 			letter-spacing: -0.045em;
 			line-height: 1.16;
-		}
-
-		.has-desktop-map li[data-event='opening'] {
-			white-space: nowrap;
-		}
-
-		.has-desktop-map li[data-event='git'],
-		.has-desktop-map li[data-event='web-dev'] {
-			align-items: center;
 		}
 
 		.has-desktop-map li::before,
