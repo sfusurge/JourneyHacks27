@@ -33,36 +33,35 @@ export const figmaEventDraft = {
 	schedule: [
 		{ id: 'check-in', time: '08:00', title: 'Check-in', category: 'Main', location: 'Boardroom' },
 		{
+			id: 'opening',
+			time: '09:00',
+			title: 'Opening ceremony & team formation',
+			category: 'Main',
+			location: 'Ballroom'
+		},
+		{
 			id: 'git',
 			time: '10:10',
 			title: 'Intro to Git',
 			category: 'Workshop',
 			location: 'Ballroom',
-			presenter: 'Angus'
+			presenter: 'Aaron'
 		},
 		{
 			id: 'ai',
-			time: '10:45',
-			title: 'Intro to AI',
+			time: '11:00',
+			title: 'Intro to AI + web apps',
 			category: 'Workshop',
 			location: 'Ballroom',
-			presenter: 'Vince'
+			presenter: 'Martin'
 		},
 		{
 			id: 'figma',
-			time: '11:20',
+			time: '11:45',
 			title: 'Intro to Figma',
 			category: 'Workshop',
 			location: 'Ballroom',
 			presenter: 'Winnie'
-		},
-		{
-			id: 'web-dev',
-			time: '11:55',
-			title: 'Intro to web dev',
-			category: 'Workshop',
-			location: 'Ballroom',
-			presenter: 'Mwong'
 		},
 		{ id: 'lunch', time: '12:00', title: 'Lunch', category: 'Main', location: '2nd floor' },
 		{ id: 'devpost-deadline', time: '14:00', title: 'Devpost deadline', category: 'Main' },

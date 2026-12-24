@@ -60,10 +60,10 @@
 	];
 	const placements: Readonly<Partial<Record<string, Placement>>> = {
 		'check-in': [606, 340, 283, 714, 423],
-		git: [1119, 372, 353, 1268, 447],
-		ai: [1203, 594, 272, 1160, 627],
-		figma: [1129, 868, 342, 1098, 902, [50]],
-		'web-dev': [1180, 1134, 292, 1217, 1115, [70]],
+		opening: [1119, 372, 353, 1268, 447],
+		git: [1203, 594, 272, 1160, 627],
+		ai: [1129, 868, 342, 1098, 902, [50]],
+		figma: [1180, 1134, 292, 1217, 1115, [70]],
 		lunch: [1129, 1414, 341, 1277, 1340, [55]],
 		'devpost-deadline': [570, 1398, 348, 739, 1354, [52, 61]],
 		pitching: [139, 1345, 285, 307, 1264, [60, 61]],
@@ -76,10 +76,10 @@
 	// Left inset and space to the next row in the 402px phone frames.
 	const mobilePositions: Readonly<Partial<Record<string, readonly [number, number]>>> = {
 		'check-in': [61, 95],
-		git: [223, 81],
-		ai: [250, 66],
-		figma: [172, 100],
-		'web-dev': [183, 81],
+		opening: [195, 81],
+		git: [250, 66],
+		ai: [172, 100],
+		figma: [183, 81],
 		lunch: [188, 30],
 		'devpost-deadline': [188, 43],
 		pitching: [188, 62],
@@ -728,7 +728,7 @@
 			text-shadow: 0 1px 3px var(--color-indigo);
 		}
 
-		.has-mobile-map li[data-event='ai'] {
+		.has-mobile-map li[data-event='git'] {
 			display: block;
 		}
 
